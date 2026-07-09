@@ -20,6 +20,8 @@ const Root = styled(Paper, { name: 'GalleryView', slot: 'root' })(({ theme }) =>
  * Renders a GalleryView overview of the manifest.
  */
 export function GalleryView({ canvases, viewingDirection = '', windowId }) {
+  'use memo';
+
   const htmlDir = viewingDirection === 'right-to-left' ? 'rtl' : 'ltr';
   return (
     <Root

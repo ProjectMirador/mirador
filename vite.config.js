@@ -1,5 +1,6 @@
 import { defineConfig, esmExternalRequirePlugin } from 'vite';
-import react from '@vitejs/plugin-react';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
 import fs from 'fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'url';
@@ -60,6 +61,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    babel({ presets: [reactCompilerPreset({ compilationMode: 'annotation', target: '18' })] }),
     !process.env.NETLIFY && esmExternalRequirePlugin({ external: peerPatterns }),
     // Copy fixtures to dist for Netlify
     process.env.NETLIFY && {
