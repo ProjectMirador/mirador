@@ -83,6 +83,22 @@ describe('getCanvases', () => {
       'https://example.com/canvas/2r',
     ]);
   });
+
+  it('returns the canvases from the specified range sequence', () => {
+    const canvases = getCanvases(
+      miradorStateWithManifest({
+        manifest: multistructureSequencesFixture,
+        sequenceId: 'https://example.com/range/readingOrder',
+      }),
+      { windowId: 'a' },
+    );
+    expect(canvases.length).toEqual(3);
+    expect(canvases.map((c) => c.id)).toEqual([
+      'https://example.com/canvas/2r',
+      'https://example.com/canvas/1v',
+      'https://example.com/canvas/1r',
+    ]);
+  });
 });
 
 describe('getVisibleCanvasIds', () => {
