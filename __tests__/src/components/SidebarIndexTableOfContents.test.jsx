@@ -78,8 +78,8 @@ describe('SidebarIndexTableOfContents', () => {
   });
 
   it('renders a tree item for every visible node', () => {
-    const { unmount } = createWrapper({});
-    expect(screen.getAllByRole('treeitem')).toHaveLength(5);
+    const { unmount } = createWrapper({ expandedNodeIds: ['0-0'] });
+    expect(screen.getAllByRole('treeitem')).toHaveLength(6);
 
     unmount();
 
@@ -215,13 +215,14 @@ describe('SidebarIndexTableOfContents', () => {
 
   it('sets the canvas to a start canvas if present (IIIF v2)', async () => {
     createWrapper({
-      expandItems: () => {},
+      expandNodes: () => {},
       manifest: manifestVersion2,
       setCanvas,
       windowId: 'a',
+      expandedNodeIds: ['0', '0-0'],
     });
 
-    const leafNode = screen.getAllByRole('treeitem')[3];
+    const leafNode = screen.getAllByRole('treeitem')[4];
     act(() => {
       leafNode.focus();
     });
