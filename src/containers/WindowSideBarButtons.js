@@ -37,7 +37,7 @@ function hasAnnotations(canvases, getMiradorCanvas) {
     canvases.some((c) => {
       const canvas = getMiradorCanvas(c);
 
-      return canvas.annotationListUris.length > 0 || canvas.canvasAnnotationPages.length > 0;
+      return canvas.canvasAnnotationPages.length > 0;
     })
   );
 }

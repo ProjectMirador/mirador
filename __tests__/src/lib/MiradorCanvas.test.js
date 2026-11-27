@@ -2,8 +2,6 @@ import MiradorManifest from '@src/lib/MiradorManifest';
 import MiradorCanvas from '@src/lib/MiradorCanvas';
 import fixture from '../../fixtures/version-2/019.json';
 import serviceFixture from '../../fixtures/version-2/canvasService.json';
-import otherContentFixture from '../../fixtures/version-2/299843.json';
-import otherContentStringsFixture from '../../fixtures/version-2/BibliographicResource_3000126341277.json';
 import fragmentFixture from '../../fixtures/version-2/hamilton.json';
 import fragmentFixtureV3 from '../../fixtures/version-3/hamilton.json';
 import audioFixture from '../../fixtures/version-3/0002-mvm-audio.json';
@@ -15,37 +13,6 @@ describe('MiradorCanvas', () => {
   let instance;
   beforeEach(() => {
     instance = new MiradorCanvas(new MiradorManifest(fixture).getSequences()[0].getCanvases()[0]);
-  });
-  describe('annotationListUris', () => {
-    describe('when no annotationLists are present', () => {
-      it('returns an empty array', () => {
-        expect(instance.annotationListUris).toEqual([]);
-      });
-    });
-    describe('when annotationLists are present', () => {
-      describe('with items as objects', () => {
-        it('returns an array of uris', () => {
-          const otherContentInstance = new MiradorCanvas(
-            new MiradorManifest(otherContentFixture).getSequences()[0].getCanvases()[0],
-          );
-          expect(otherContentInstance.annotationListUris.length).toEqual(1);
-          expect(otherContentInstance.annotationListUris).toEqual([
-            'https://iiif.harvardartmuseums.org/manifests/object/299843/list/47174896',
-          ]);
-        });
-      });
-      describe('with items as strings', () => {
-        it('returns an array of uris', () => {
-          const otherContentInstance = new MiradorCanvas(
-            new MiradorManifest(otherContentStringsFixture).getSequences()[0].getCanvases()[0],
-          );
-          expect(otherContentInstance.annotationListUris.length).toEqual(1);
-          expect(otherContentInstance.annotationListUris).toEqual([
-            'https://iiif.europeana.eu/presentation/9200301/BibliographicResource_3000126341277/annopage/1',
-          ]);
-        });
-      });
-    });
   });
 
   describe('aspectRatio', () => {

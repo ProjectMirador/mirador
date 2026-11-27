@@ -34,22 +34,6 @@ export default class MiradorCanvas {
     return this.canvas.getWidth() / this.canvas.getHeight();
   }
 
-  /**
-   * Fetches AnnotationList URIs from canvas's otherContent property
-   *
-   * Supported otherContent types:
-   * - Objects having @type property of "sc:AnnotationList" and URI in @id
-   * - Strings being the URIs
-   */
-  get annotationListUris() {
-    return new Array(this.canvas.__jsonld.otherContent)
-      .flat()
-      .filter(
-        (otherContent) => otherContent && (typeof otherContent === 'string' || otherContent['@type'] === 'sc:AnnotationList'),
-      )
-      .map((otherContent) => (typeof otherContent === 'string' ? otherContent : otherContent['@id']));
-  }
-
   /** */
   get canvasAnnotationPages() {
     return new Array(this.canvas.__jsonld.annotations)

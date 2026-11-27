@@ -8,19 +8,6 @@ class RangeTraverser {
 
   getRecursiveCanvasIds() {
     return [
-      ...(this.jsonld.canvases || []),
-      ...(this.jsonld.ranges || [])
-        .map((id) => this.getRange(id))
-        .map((r) => new RangeTraverser(r, this.manifest).getRecursiveCanvasIds())
-        .flat(),
-      ...(this.jsonld.members || [])
-        .map((member) =>
-          this.isRangeId(member)
-            ? new RangeTraverser(this.getRange(member), this.manifest).getRecursiveCanvasIds()
-            : this.isCanvas(member) && (member.id || member['@id']),
-        )
-        .filter(Boolean)
-        .flat(),
       ...(this.jsonld.items || [])
         .map((item) =>
           this.isRange(item)
@@ -45,11 +32,6 @@ class RangeTraverser {
       item.ranges ||
       item.members
     );
-  }
-
-  isRangeId(id) {
-    const range = this.getRange(id);
-    return range && this.isRange(range);
   }
 
   isCanvas(item) {
