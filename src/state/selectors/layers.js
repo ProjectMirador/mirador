@@ -43,7 +43,7 @@ export const getLayers = createSelector(
 export const getSortedLayers = createSelector([getCanvasLayers, getLayers], (canvasLayers, layerConfig) => {
   if (!layerConfig) return canvasLayers;
 
-  const sorted = canvasLayers.sort((a, b) => {
+  const sorted = [].concat(canvasLayers).sort((a, b) => {
     if (
       layerConfig[a.id] &&
       layerConfig[a.id].index !== undefined &&
