@@ -1,26 +1,19 @@
 import { render, screen } from '@tests/utils/test-utils';
 import { buildManifestV2, buildManifestV3 } from '@tests/utils/build-manifest';
-import { buildCanvasesV2, buildCanvasesV3 } from '@tests/utils/build-canvases';
 import { buildMiradorState } from '@tests/utils/build-state';
 import ViewerInfo from '@src/containers/ViewerInfo';
 
-const v2Manifest = () =>
-  buildManifestV2({
-    canvases: buildCanvasesV2({ count: 8, canvasOverrides: { 3: { label: 'testLabel' } } }),
-  });
-
-const v3Manifest = () =>
-  buildManifestV3({
-    items: buildCanvasesV3({ count: 8, canvasOverrides: { 3: { label: 'testLabel' } } }),
-  });
-
 describe.each([
-  ['Presentation 2', v2Manifest],
-  ['Presentation 3', v3Manifest],
+  ['Presentation 2', buildManifestV2],
+  ['Presentation 3', buildManifestV3],
 ])('ViewerInfo (%s)', (_label, buildManifest) => {
   const renderViewerInfo = (windowOverrides = {}) => {
+    const manifest = buildManifest({
+      canvasCount: 8,
+      canvasOverrides: { 3: { label: 'testLabel' } },
+    });
     const preloadedState = buildMiradorState({
-      windows: [{ manifest: buildManifest(), ...windowOverrides }],
+      windows: [{ manifest, ...windowOverrides }],
     });
     const [windowId] = preloadedState.workspace.windowIds;
 
