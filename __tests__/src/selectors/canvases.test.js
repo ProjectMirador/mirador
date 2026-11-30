@@ -48,16 +48,30 @@ describe('getCanvases', () => {
   it('returns all canvases from the manifest default sequence', () => {
     const canvases = getCanvases(miradorStateWithManifest({ manifest: manifestFixture019 }), { windowId: 'a' });
     expect(canvases.length).toEqual(3);
+    expect(canvases.map((c) => c.id)).toEqual([
+      'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json',
+      'https://purl.stanford.edu/fr426cg9537/iiif/canvas/fr426cg9537_1',
+      'https://purl.stanford.edu/rz176rt6531/iiif/canvas/rz176rt6531_1',
+    ]);
   });
 
   it('returns the canvases from the default sequence', () => {
     const canvases = getCanvases(miradorStateWithManifest({ manifest: multipleSequencesFixture }), { windowId: 'a' });
     expect(canvases.length).toEqual(1);
+    expect(canvases.map((c) => c.id)).toEqual([
+      'https://www.e-codices.unifr.ch/metadata/iiif/gau-Fragment/canvas/gau-Fragment_frag001a.json',
+    ]);
   });
 
   it('returns the canvases from the default range sequence', () => {
     const canvases = getCanvases(miradorStateWithManifest({ manifest: manifestFixture027 }), { windowId: 'a' });
     expect(canvases.length).toEqual(4);
+    expect(canvases.map((c) => c.id)).toEqual([
+      'https://iiif.io/api/cookbook/recipe/0027-alternative-page-order/canvas/p1',
+      'https://iiif.io/api/cookbook/recipe/0027-alternative-page-order/canvas/p2',
+      'https://iiif.io/api/cookbook/recipe/0027-alternative-page-order/canvas/p3',
+      'https://iiif.io/api/cookbook/recipe/0027-alternative-page-order/canvas/p4',
+    ]);
   });
 
   it('returns the canvases from the first range sequence', () => {
