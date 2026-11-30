@@ -1,6 +1,7 @@
 import { createSelector } from 'reselect';
 import { PropertyValue, Utils, Resource } from 'manifesto.js';
 import asArray from '../../lib/asArray';
+import { EMPTY_ARRAY } from './utils';
 import { getCompanionWindowLocale } from './companionWindows';
 import { getManifest } from './getters';
 import { getConfig } from './config';
@@ -342,7 +343,7 @@ export function getDestructuredMetadata(iiifResource, locale = undefined) {
  */
 export const getManifestMetadata = createSelector(
   [getManifestoInstance, getManifestLocale],
-  (manifest, locale) => manifest && getDestructuredMetadata(manifest, locale),
+  (manifest, locale) => (manifest && getDestructuredMetadata(manifest, locale)) || EMPTY_ARRAY,
 );
 
 /** */
