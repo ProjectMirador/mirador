@@ -382,6 +382,13 @@ describe('getManifestMetadata', () => {
 
     expect(received).toEqual([]);
   });
+
+  it('returns an empty array if the manifest is bad', () => {
+    const state = { manifests: { x: { json: null } } };
+    const received = getManifestMetadata(state, { manifestId: 'x' });
+
+    expect(received).toEqual([]);
+  });
 });
 
 describe('getManifestLocale', () => {
