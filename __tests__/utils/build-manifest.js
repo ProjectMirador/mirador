@@ -7,11 +7,21 @@ const presentation4Context = ['http:', '', 'iiif.io', 'api', 'presentation', '4'
 
 const overwriteArrayMerge = (_destinationArray, sourceArray) => sourceArray;
 
+const resolveCanvasCount = (canvasCount, canvasOverrides) => {
+  const overrideIndices = Object.keys(canvasOverrides).map(Number).filter(Number.isFinite);
+  return Math.max(canvasCount ?? 1, ...overrideIndices);
+};
+
 /**
  * Builds a minimal IIIF Presentation 2 manifest.
  */
 export function buildManifestV2({
-  canvases = buildCanvasesV2(),
+  canvasCount,
+  canvasOverrides = {},
+  canvases = buildCanvasesV2({
+    canvasOverrides,
+    count: resolveCanvasCount(canvasCount, canvasOverrides),
+  }),
   id = ['http:', '', 'example.com', 'manifest'].join('/'),
   ...overrides
 } = {}) {
@@ -32,8 +42,13 @@ export function buildManifestV2({
  * Builds a minimal IIIF Presentation 3 manifest.
  */
 export function buildManifestV3({
+  canvasCount,
+  canvasOverrides = {},
   id = ['http:', '', 'example.com', 'manifest'].join('/'),
-  items = buildCanvasesV3(),
+  items = buildCanvasesV3({
+    canvasOverrides,
+    count: resolveCanvasCount(canvasCount, canvasOverrides),
+  }),
   ...overrides
 } = {}) {
   return deepmerge(
@@ -53,8 +68,13 @@ export function buildManifestV3({
  * Builds a minimal IIIF Presentation 4 manifest.
  */
 export function buildManifestV4({
+  canvasCount,
+  canvasOverrides = {},
   id = ['http:', '', 'example.com', 'manifest'].join('/'),
-  items = buildCanvasesV4(),
+  items = buildCanvasesV4({
+    canvasOverrides,
+    count: resolveCanvasCount(canvasCount, canvasOverrides),
+  }),
   ...overrides
 } = {}) {
   return deepmerge(
