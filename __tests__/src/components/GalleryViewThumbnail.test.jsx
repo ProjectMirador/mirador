@@ -1,6 +1,6 @@
 import { render, fireEvent, screen } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 import { mockAllIsIntersecting } from 'react-intersection-observer/test-utils';
 
 import manifestJson from '../../fixtures/version-2/019.json';
@@ -10,7 +10,7 @@ import { GalleryViewThumbnail } from '@src/components/GalleryViewThumbnail';
 function createWrapper(props) {
   return render(
     <GalleryViewThumbnail
-      canvas={Utils.parseManifest(manifestJson).getSequences()[0].getCanvases()[0]}
+      canvas={new MiradorManifest(manifestJson).getSequences()[0].getCanvases()[0]}
       focusOnCanvas={() => {}}
       setCanvas={() => {}}
       {...props}
@@ -76,7 +76,7 @@ describe('GalleryView', () => {
 
     rerender(
       <GalleryViewThumbnail
-        canvas={Utils.parseManifest(manifestJson).getSequences()[0].getCanvases()[0]}
+        canvas={new MiradorManifest(manifestJson).getSequences()[0].getCanvases()[0]}
         focusOnCanvas={() => {}}
         setCanvas={() => {}}
         selected

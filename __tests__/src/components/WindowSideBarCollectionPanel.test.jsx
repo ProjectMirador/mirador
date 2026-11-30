@@ -1,5 +1,5 @@
 import { render, screen } from '@tests/utils/test-utils';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 
 import { WindowSideBarCollectionPanel } from '@src/components/WindowSideBarCollectionPanel';
 import collectionJson from '../../fixtures/version-2/collection.json';
@@ -9,7 +9,7 @@ import collectionJson from '../../fixtures/version-2/collection.json';
  */
 function createWrapper(props) {
   const { collection: collectionData, ...otherProps } = props;
-  const collection = collectionData ? Utils.parseManifest(collectionData) : null;
+  const collection = collectionData ? new MiradorManifest(collectionData) : null;
 
   return render(
     <WindowSideBarCollectionPanel

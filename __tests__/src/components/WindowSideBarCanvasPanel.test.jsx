@@ -1,6 +1,6 @@
 import { render, screen, within } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 
 import { WindowSideBarCanvasPanel } from '@src/components/WindowSideBarCanvasPanel';
 import manifestJson from '../../fixtures/version-2/019.json';
@@ -9,7 +9,7 @@ import manifestJson from '../../fixtures/version-2/019.json';
  * Helper function to create a shallow wrapper around WindowSideBarCanvasPanel
  */
 function createWrapper(props) {
-  const canvases = Utils.parseManifest(manifestJson).getSequences()[0].getCanvases();
+  const canvases = new MiradorManifest(manifestJson).getSequences()[0].getCanvases();
   let sequences;
 
   if (props.multipleSequences) {
@@ -18,7 +18,7 @@ function createWrapper(props) {
       { getLabel: () => ({ getValue: () => undefined }), id: 'b', label: 'seq2' },
     ];
   } else {
-    sequences = Utils.parseManifest(manifestJson).getSequences();
+    sequences = new MiradorManifest(manifestJson).getSequences();
   }
 
   return render(

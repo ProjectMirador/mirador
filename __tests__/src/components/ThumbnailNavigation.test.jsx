@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@tests/utils/test-utils';
 import { PropTypes } from 'prop-types';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 
 import { ThumbnailNavigation } from '@src/components/ThumbnailNavigation';
 import CanvasGroupings from '@src/lib/CanvasGroupings';
@@ -13,7 +13,7 @@ import zeroWidthFixture from '../../fixtures/version-2/zeroWidthCanvas.json';
 function Subject({ fixture = manifestJson, ...props }) {
   return (
     <ThumbnailNavigation
-      canvasGroupings={new CanvasGroupings(Utils.parseManifest(fixture).getSequences()[0].getCanvases()).groupings()}
+      canvasGroupings={new CanvasGroupings(new MiradorManifest(fixture).getSequences()[0].getCanvases()).groupings()}
       canvasIndex={1}
       classes={{}}
       windowId="foobar"

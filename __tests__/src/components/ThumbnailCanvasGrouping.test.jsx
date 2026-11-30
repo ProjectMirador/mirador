@@ -1,6 +1,6 @@
 import { render, screen } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 
 import ThumbnailCanvasGrouping from '@src/containers/ThumbnailCanvasGrouping';
 import CanvasGroupings from '@src/lib/CanvasGroupings';
@@ -13,7 +13,7 @@ describe.each([
 ])('ThumbnailCanvasGrouping (%s)', (_label, buildManifest) => {
   const renderGrouping = (props = {}, { canvasId = 'canvas-1' } = {}) => {
     const manifest = buildManifest({ canvasCount: 3 });
-    const canvases = Utils.parseManifest(manifest).getSequences()[0].getCanvases();
+    const canvases = new MiradorManifest(manifest).getSequences()[0].getCanvases();
     const canvasGroupings = new CanvasGroupings(canvases).groupings();
 
     const preloadedState = buildMiradorState({

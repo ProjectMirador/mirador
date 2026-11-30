@@ -1,5 +1,5 @@
 import { render, screen } from '@tests/utils/test-utils';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 
 import manifestJson from '../../fixtures/version-2/019.json';
 import { GalleryView } from '@src/components/GalleryView';
@@ -8,7 +8,7 @@ import { GalleryView } from '@src/components/GalleryView';
 function createWrapper(props) {
   return render(
     <GalleryView
-      canvases={Utils.parseManifest(manifestJson).getSequences()[0].getCanvases()}
+      canvases={new MiradorManifest(manifestJson).getSequences()[0].getCanvases()}
       windowId="1234"
       selectedCanvasIndex={0}
       {...props}

@@ -1,14 +1,14 @@
 import { cloneElement } from 'react';
 import { render, screen } from '@tests/utils/test-utils';
 import OpenSeadragon from 'openseadragon';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 import { getCanvasWorld } from '../../utils/mirador-wrappers';
 import { AnnotationsOverlay } from '@src/components/AnnotationsOverlay';
 import OpenSeadragonCanvasOverlay from '@src/lib/OpenSeadragonCanvasOverlay';
 import AnnotationList from '@src/lib/AnnotationList';
 import fixture from '../../fixtures/version-2/019.json';
 
-const canvases = Utils.parseManifest(fixture).getSequences()[0].getCanvases();
+const canvases = new MiradorManifest(fixture).getSequences()[0].getCanvases();
 
 vi.mock('../../../src/lib/OpenSeadragonCanvasOverlay');
 
