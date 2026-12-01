@@ -1,12 +1,11 @@
-import { Utils } from 'manifesto.js';
 import MiradorManifest from '@src/lib/MiradorManifest';
 
 /** */
 function getSubject(manifest) {
-  return new MiradorManifest(Utils.parseManifest(manifest));
+  return new MiradorManifest(manifest);
 }
 
-describe('MiradorCanvas', () => {
+describe('MiradorManifest', () => {
   describe('startCanvas', () => {
     it('gets the startCanvas index for a IIIF v2 manifest', () => {
       const manifest = {
