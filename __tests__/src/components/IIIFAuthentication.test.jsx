@@ -52,13 +52,18 @@ describe('IIIFAuthentication', () => {
     it('renders with an error message', async () => {
       const handleAuthInteraction = vi.fn();
       createWrapper({ handleAuthInteraction, status: 'failed' });
-      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      await user.click(screen.getByRole('button', { name: /Continue/ }));
       const confirmBtn = screen.getByRole('button', { name: /Retry/ });
       expect(screen.getByText('Login failed')).toBeInTheDocument();
       expect(screen.getByText('Cancel')).toBeInTheDocument();
       expect(screen.getByText('... and this is why.')).toBeInTheDocument();
       await user.click(confirmBtn);
       expect(handleAuthInteraction).toHaveBeenCalledWith('w', 'http://example.com/auth');
+    });
+    it('falls back to authenticationFailed translation when failureHeader and failureDescription are omitted', () => {
+      createWrapper({ failureDescription: undefined, failureHeader: undefined, status: 'failed' });
+      expect(screen.getByRole('heading', { level: 3, name: 'Authentication failed.' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     });
   });
   describe('with a failed external authentication', () => {
