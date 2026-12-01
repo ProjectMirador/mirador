@@ -3,28 +3,38 @@
  */
 import { render, screen, waitFor } from '@tests/utils/test-utils';
 
-import { AttributionPanel } from '@src/components/AttributionPanel';
+import AttributionPanel from '@src/containers/AttributionPanel';
+import { buildManifestV2, buildManifestV3 } from '@tests/utils/build-manifest';
+import { buildMiradorState } from '@tests/utils/build-state';
 
 /**
  * Helper function to create a shallow wrapper around AttributionPanel
  */
-function createWrapper(props) {
-  return render(<AttributionPanel id="xyz" windowId="window" {...props} />, {
-    preloadedState: { companionWindows: { xyz: { content: 'attribution' } } },
+const renderAttributionPanel = (manifest, windowOverrides = {}) => {
+  const preloadedState = buildMiradorState({
+    windows: [{ companionWindows: [{ content: 'attribution' }], manifest, ...windowOverrides }],
   });
-}
+  const [windowId] = preloadedState.workspace.windowIds;
+  const [id] = preloadedState.windows[windowId].companionWindowIds;
 
-describe('AttributionPanel', () => {
+  return render(<AttributionPanel id={id} windowId={windowId} />, { preloadedState });
+};
+
+describe.each([
+  ['Presentation 2', buildManifestV2],
+  ['Presentation 3', buildManifestV3],
+])('AttributionPanel (%s)', (_label, buildManifest) => {
   it('renders the required statement', () => {
-    const requiredStatement = [{ label: 'required statement', values: ['must be shown'] }];
-    createWrapper({ requiredStatement });
+    const manifest = buildManifest();
+    renderAttributionPanel(manifest);
 
-    expect(screen.getByText('required statement')).toBeInTheDocument();
+    expect(screen.getByText('Attribution')).toBeInTheDocument();
     expect(screen.getByText('must be shown')).toBeInTheDocument();
   });
 
   it('renders the rights statement', () => {
-    createWrapper({ rights: ['http://example.com', 'http://stanford.edu'] });
+    const manifest = buildManifest({ rights: ['http://example.com', 'http://stanford.edu'] });
+    renderAttributionPanel(manifest);
 
     expect(screen.getByText('License')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'http://example.com' })).toHaveAttribute('href', 'http://example.com');
@@ -32,7 +42,9 @@ describe('AttributionPanel', () => {
   });
 
   it('does not render the rights statement if it is empty', () => {
-    createWrapper({ rights: [] });
+    const manifest = buildManifest();
+    renderAttributionPanel(manifest);
+
     expect(screen.queryByText('License')).not.toBeInTheDocument();
   });
 
@@ -41,12 +53,8 @@ describe('AttributionPanel', () => {
     const manifestLogo =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mMMDQmtBwADgwF/Op8FmAAAAABJRU5ErkJggg==';
 
-    const { container } = createWrapper({ manifestLogo });
-    await waitFor(() => {
-      // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-      expect(container.querySelector('img')).toBeInTheDocument();
-    });
-
-    expect(container.querySelector('img')).toHaveAttribute('src', manifestLogo); // eslint-disable-line testing-library/no-container, testing-library/no-node-access
+    const manifest = buildManifest({ manifestLogo });
+    renderAttributionPanel(manifest);
+    expect(await screen.findByRole('presentation')).toHaveAttribute('src', manifestLogo);
   });
 });
