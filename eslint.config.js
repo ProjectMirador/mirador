@@ -139,13 +139,13 @@ export default [
 
     settings: {
       'import/resolver': {
+        // use modern ESM eslint-import-resolver-typescript as its module resolver, even in the .js app
+        typescript: true,
         node: {
           extensions: ['.js', '.jsx', '.json'],
           moduleDirectory: ['node_modules', 'src', '__tests__'],
         },
       },
-      // eyeroll. https://github.com/import-js/eslint-plugin-import/issues/2703
-      'import/core-modules': ['@redux-devtools/extension'],
       react: {
         version: 'detect',
       },
