@@ -145,7 +145,7 @@ export default [
         },
       },
       // eyeroll. https://github.com/import-js/eslint-plugin-import/issues/2703
-      'import/core-modules': ['@redux-devtools/extension'],
+      'import/core-modules': ['@redux-devtools/extension', 'uuid'],
       react: {
         version: 'detect',
       },
