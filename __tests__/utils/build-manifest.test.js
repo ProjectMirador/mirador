@@ -6,6 +6,7 @@ describe('buildManifest', () => {
       '@context': ['http:', '', 'iiif.io', 'api', 'presentation', '2', 'context.json'].join('/'),
       '@id': ['http:', '', 'example.com', 'manifest'].join('/'),
       '@type': 'sc:Manifest',
+      attribution: 'must be shown',
       label: 'Test Manifest',
       sequences: [
         {
@@ -23,6 +24,14 @@ describe('buildManifest', () => {
       items: [{ id: 'canvas-1', label: { en: ['Canvas 1'] }, type: 'Canvas' }],
       label: { en: ['Test Manifest'] },
       type: 'Manifest',
+      requiredStatement: {
+        label: {
+          en: ['Attribution'],
+        },
+        value: {
+          en: ['must be shown'],
+        },
+      },
     });
   });
 

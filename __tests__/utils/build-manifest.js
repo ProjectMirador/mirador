@@ -18,6 +18,7 @@ const resolveCanvasCount = (canvasCount, canvasOverrides) => {
 export function buildManifestV2({
   canvasCount,
   canvasOverrides = {},
+  manifestLogo = '',
   canvases = buildCanvasesV2({
     canvasOverrides,
     count: resolveCanvasCount(canvasCount, canvasOverrides),
@@ -31,6 +32,8 @@ export function buildManifestV2({
       '@id': id,
       '@type': 'sc:Manifest',
       label: 'Test Manifest',
+      attribution: 'must be shown',
+      ...(manifestLogo && { logo: { '@id': manifestLogo } }),
       sequences: [{ '@type': 'sc:Sequence', canvases }],
     },
     overrides,
@@ -44,6 +47,7 @@ export function buildManifestV2({
 export function buildManifestV3({
   canvasCount,
   canvasOverrides = {},
+  manifestLogo = '',
   id = ['http:', '', 'example.com', 'manifest'].join('/'),
   items = buildCanvasesV3({
     canvasOverrides,
@@ -55,8 +59,17 @@ export function buildManifestV3({
     {
       '@context': presentation3Context,
       id,
+      ...(manifestLogo && { provider: [{ logo: { id: manifestLogo } }] }),
       items,
       label: { en: ['Test Manifest'] },
+      requiredStatement: {
+        label: {
+          en: ['Attribution'],
+        },
+        value: {
+          en: ['must be shown'],
+        },
+      },
       type: 'Manifest',
     },
     overrides,
