@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 import { act } from '@testing-library/react';
 import { SidebarIndexTableOfContents } from '@src/components/SidebarIndexTableOfContents';
 import ConnectedSidebarIndexTableOfContents from '@src/containers/SidebarIndexTableOfContents';
@@ -14,7 +14,7 @@ import { getLocalizedSequenceTreeStructure } from '@src/state/selectors/sequence
  * @param {*} props
  */
 function createWrapper(props) {
-  const manifest = Utils.parseManifest(props.manifest ? props.manifest : manifestVersion2);
+  const manifest = new MiradorManifest(props.manifest ? props.manifest : manifestVersion2);
   return render(
     <SidebarIndexTableOfContents
       id="something"

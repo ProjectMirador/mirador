@@ -1,11 +1,45 @@
+import { Utils } from 'manifesto.js';
+
 /**
  * MiradorManifest - adds additional, testable logic around Manifesto's Manifest
  * https://iiif-commons.github.io/manifesto/classes/_canvas_.manifesto.canvas.html
  */
 export default class MiradorManifest {
-  /** */
-  constructor(manifest) {
-    this.manifest = manifest;
+  #manifesto;
+  #json;
+
+  /**
+   * Proxy access to the underlying manifesto instance
+   */
+  constructor(manifestoOrJson) {
+    if (manifestoOrJson.__jsonld) {
+      // this code path (where we receive an existing manifesto instance) should be deprecated.
+      this.#json = manifestoOrJson.__jsonld;
+    } else {
+      this.#json = manifestoOrJson;
+    }
+
+    return new Proxy(this, {
+      get(target, prop) {
+        return prop in target ? target[prop] : target.manifest[prop];
+      },
+    });
+  }
+
+  get manifest() {
+    if (this.#manifesto) return this.#manifesto;
+
+    // Use structuredClone to create a deep copy and prevent Manifesto from mutating the json
+    const manifestoObject = Utils.parseManifest(structuredClone(this.#json), undefined);
+    if (manifestoObject) {
+      // Local patching of Manifesto so that when its a Collection, it behaves similarly
+      if (typeof manifestoObject.getSequences != 'function') {
+        manifestoObject.getSequences = () => [];
+      }
+    }
+
+    this.#manifesto = manifestoObject;
+    return manifestoObject;
   }
 
   /**

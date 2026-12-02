@@ -1,7 +1,7 @@
 import { render, screen } from '@tests/utils/test-utils';
 import PropTypes from 'prop-types';
 import userEvent from '@testing-library/user-event';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 import { getCanvasWorld } from '../../utils/mirador-wrappers';
 import { OpenSeadragonViewer } from '@src/components/OpenSeadragonViewer';
 import fixture from '../../fixtures/version-2/019.json';
@@ -11,7 +11,7 @@ vi.mock('../../../src/components/ImageFailureMessage', () => ({
   ImageFailureMessage: vi.fn(() => null),
 }));
 
-const canvases = Utils.parseManifest(fixture).getSequences()[0].getCanvases();
+const canvases = new MiradorManifest(fixture).getSequences()[0].getCanvases();
 
 /**
  * Helper function to create a shallow wrapper around OpenSeadragonViewer

@@ -1,4 +1,4 @@
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 
 import collection from '../../fixtures/version-2/collection.json';
 import manifestFixture001 from '../../fixtures/version-2/001.json';
@@ -342,7 +342,7 @@ describe('getManifestUrl', () => {
 
 describe('getDestructuredMetadata', () => {
   it('should return the first value of label/value attributes for each object in the array ', () => {
-    const iiifResource = Utils.parseManifest(manifestFixture002);
+    const iiifResource = new MiradorManifest(manifestFixture002);
     const received = getDestructuredMetadata(iiifResource);
     const expected = [
       {
@@ -355,7 +355,7 @@ describe('getDestructuredMetadata', () => {
   });
 
   it('returns an empty array if there is no metadata', () => {
-    const iiifResource = Utils.parseManifest(manifestFixture019);
+    const iiifResource = new MiradorManifest(manifestFixture019);
     const received = getDestructuredMetadata(iiifResource);
 
     expect(received).toEqual([]);
@@ -377,7 +377,7 @@ describe('getManifestMetadata', () => {
   });
 
   it('returns an empty array if there is no metadata', () => {
-    const iiifResource = Utils.parseManifest(manifestFixture019);
+    const iiifResource = new MiradorManifest(manifestFixture019);
     const received = getDestructuredMetadata(iiifResource);
 
     expect(received).toEqual([]);

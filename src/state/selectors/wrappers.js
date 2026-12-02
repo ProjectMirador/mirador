@@ -9,7 +9,11 @@ export const getMiradorCanvasWrapper = createSelector(
 );
 
 /** */
-export const getMiradorManifestWrapper = createSelector(
-  [],
-  (resourceTypes) => (manifest) => manifest && new MiradorManifest(manifest),
-);
+export const getMiradorManifestWrapper = createSelector([], (resourceTypes) => (manifest) => {
+  if (!manifest) return undefined;
+
+  if (manifest instanceof MiradorManifest) {
+    return manifest;
+  }
+  return new MiradorManifest(manifest);
+});

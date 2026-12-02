@@ -29,7 +29,6 @@ import {
   selectInfoResponses,
   getWindowConfig,
   getMiradorCanvasWrapper,
-  getMiradorManifestWrapper,
 } from '../selectors';
 import { fetchManifests } from './iiif';
 import { getIiifResourceImageService } from '../../lib/iiif';
@@ -107,11 +106,9 @@ export function* setWindowStartingCanvas(action) {
     const thunk = yield call(setCanvas, windowId, canvasId, null, { preserveViewport });
     yield put(thunk);
   } else {
-    const getMiradorManifest = yield select(getMiradorManifestWrapper);
-    const manifestoInstance = yield select(getManifestoInstance, { manifestId });
-    if (manifestoInstance) {
+    const miradorManifest = yield select(getManifestoInstance, { manifestId });
+    if (miradorManifest) {
       // set the startCanvas
-      const miradorManifest = getMiradorManifest(manifestoInstance);
       const startCanvas =
         miradorManifest.startCanvas || miradorManifest.canvasAt(canvasIndex || 0) || miradorManifest.canvasAt(0);
       if (startCanvas) {

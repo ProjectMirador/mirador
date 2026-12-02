@@ -1,6 +1,6 @@
 import { call, select } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 import serviceFixture from '../../fixtures/version-2/canvasService.json';
 import settings from '@src/config/settings';
 import ActionTypes from '@src/state/actions/action-types';
@@ -142,7 +142,7 @@ describe('IIIF Authentication sagas', () => {
       };
 
       const window = {};
-      const canvases = [Utils.parseManifest(serviceFixture).getSequences()[0].getCanvases()[0]];
+      const canvases = [new MiradorManifest(serviceFixture).getSequences()[0].getCanvases()[0]];
 
       const iiifInfoId = 'https://api.digitale-sammlungen.de/iiif/image/v2/bsb00122140_00001';
       const infoResponse = {

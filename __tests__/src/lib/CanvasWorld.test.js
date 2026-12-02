@@ -1,10 +1,10 @@
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 import { wrapCanvas } from '../../utils/mirador-wrappers';
 import fixture from '../../fixtures/version-2/019.json';
 import fragmentFixture from '../../fixtures/version-2/hamilton.json';
 import CanvasWorld from '@src/lib/CanvasWorld';
 
-const canvases = Utils.parseManifest(fixture).getSequences()[0].getCanvases().map(wrapCanvas);
+const canvases = new MiradorManifest(fixture).getSequences()[0].getCanvases().map(wrapCanvas);
 const canvasSubset = [canvases[1], canvases[2]];
 
 describe('CanvasWorld', () => {
@@ -60,7 +60,7 @@ describe('CanvasWorld', () => {
       ).toEqual([0, 0, 2848, 4288]);
     });
     it('when placed by a fragment contains the offset', () => {
-      const subject = new CanvasWorld([Utils.parseManifest(fragmentFixture).getSequences()[0].getCanvases()[0]].map(wrapCanvas));
+      const subject = new CanvasWorld([new MiradorManifest(fragmentFixture).getSequences()[0].getCanvases()[0]].map(wrapCanvas));
       expect(
         subject.contentResourceToWorldCoordinates({
           id: 'https://prtd.app/image/iiif/2/hamilton%2fHL_524_1r_00_PC17/full/739,521/0/default.jpg',

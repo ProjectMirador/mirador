@@ -1,5 +1,5 @@
 import { render, screen } from '@tests/utils/test-utils';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 
 import fixture from '../../fixtures/version-2/019.json';
 import { SidebarIndexThumbnail } from '@src/components/SidebarIndexThumbnail';
@@ -8,7 +8,7 @@ import { SidebarIndexThumbnail } from '@src/components/SidebarIndexThumbnail';
 function createWrapper(props) {
   return render(
     <SidebarIndexThumbnail
-      canvas={Utils.parseManifest(fixture).getSequences()[0].getCanvases()[1]}
+      canvas={new MiradorManifest(fixture).getSequences()[0].getCanvases()[1]}
       label="yolo"
       classes={{}}
       config={{ canvasNavigation: { height: 200, width: 100 } }}

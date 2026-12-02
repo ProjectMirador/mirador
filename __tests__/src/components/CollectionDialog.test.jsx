@@ -1,6 +1,6 @@
 import { render, screen } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 
 import { CollectionDialog } from '@src/components/CollectionDialog';
 import collection from '../../fixtures/version-2/collection.json';
@@ -10,8 +10,8 @@ import parentCollection from '../../fixtures/version-2/parentCollection.json';
 function createWrapper(props) {
   const { collection: propsCollection, manifest, ...otherProps } = props;
   const manifestId = (manifest && manifest['@id']) || collection['@id'];
-  const manifestObject = Utils.parseManifest(manifest || collection);
-  const collectionObject = propsCollection && Utils.parseManifest(propsCollection);
+  const manifestObject = new MiradorManifest(manifest || collection);
+  const collectionObject = propsCollection && new MiradorManifest(propsCollection);
 
   render(<div id="window" />);
 

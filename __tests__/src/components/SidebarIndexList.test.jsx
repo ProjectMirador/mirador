@@ -1,6 +1,6 @@
 import { render, screen } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
-import { Utils } from 'manifesto.js';
+import MiradorManifest from '@src/lib/MiradorManifest';
 
 import { SidebarIndexList } from '@src/components/SidebarIndexList';
 import manifestJson from '../../fixtures/version-2/019.json';
@@ -9,7 +9,7 @@ import manifestJson from '../../fixtures/version-2/019.json';
  * Helper function to create a shallow wrapper around SidebarIndexList
  */
 function createWrapper(props) {
-  const canvases = Utils.parseManifest(manifestJson).getSequences()[0].getCanvases();
+  const canvases = new MiradorManifest(manifestJson).getSequences()[0].getCanvases();
 
   return render(
     <SidebarIndexList

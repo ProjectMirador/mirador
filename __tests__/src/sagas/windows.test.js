@@ -1,7 +1,6 @@
 import { call, select } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
-import { Utils } from 'manifesto.js';
-
+import MiradorManifest from '@src/lib/MiradorManifest';
 import ActionTypes from '@src/state/actions/action-types';
 import { setCanvas } from '@src/state/actions';
 import {
@@ -51,7 +50,7 @@ describe('window-level sagas', () => {
           manifestId: 'manifest.json',
         },
       };
-      const manifest = Utils.parseManifest(fixture);
+      const manifest = new MiradorManifest(fixture);
 
       return expectSaga(fetchWindowManifest, action)
         .provide([
@@ -185,7 +184,7 @@ describe('window-level sagas', () => {
         },
       };
 
-      const manifest = Utils.parseManifest({
+      const manifest = new MiradorManifest({
         ...fixtureV3,
         start: { id: 'https://purl.stanford.edu/fr426cg9537/iiif/canvas/fr426cg9537_1' },
       });
@@ -211,7 +210,7 @@ describe('window-level sagas', () => {
         },
       };
 
-      const manifest = Utils.parseManifest(fixture);
+      const manifest = new MiradorManifest(fixture);
 
       return expectSaga(fetchWindowManifest, action)
         .provide([
@@ -232,7 +231,7 @@ describe('window-level sagas', () => {
         },
       };
 
-      const manifest = Utils.parseManifest({
+      const manifest = new MiradorManifest({
         ...fixtureV3,
         start: { id: 'https://purl.stanford.edu/fr426cg9537/iiif/canvas/fr426cg9537_1' },
       });
@@ -676,7 +675,7 @@ describe('window-level sagas', () => {
         windowId: 'foo',
       };
 
-      const manifest = Utils.parseManifest(fixture);
+      const manifest = new MiradorManifest(fixture);
 
       return expectSaga(fetchInfoResponses, action)
         .provide([
@@ -698,7 +697,7 @@ describe('window-level sagas', () => {
         windowId: 'foo',
       };
 
-      const manifest = Utils.parseManifest(fixture);
+      const manifest = new MiradorManifest(fixture);
 
       return expectSaga(fetchInfoResponses, action)
         .provide([
@@ -717,7 +716,7 @@ describe('window-level sagas', () => {
 
   describe('determineAndShowCollectionDialog', () => {
     it('shows the collection dialog if it is a collection', () => {
-      const manifest = Utils.parseManifest(collectionFixture);
+      const manifest = new MiradorManifest(collectionFixture);
 
       return expectSaga(determineAndShowCollectionDialog, 'manifest.json', 'x')
         .provide([[select(getManifestoInstance, { manifestId: 'manifest.json' }), manifest]])
@@ -733,7 +732,7 @@ describe('window-level sagas', () => {
     });
 
     it('does nothing if not a collection', () => {
-      const manifest = Utils.parseManifest(fixture);
+      const manifest = new MiradorManifest(fixture);
 
       return expectSaga(determineAndShowCollectionDialog, 'manifest.json', 'x')
         .provide([[select(getManifestoInstance, { manifestId: 'manifest.json' }), manifest]])
