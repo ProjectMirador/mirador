@@ -12,10 +12,6 @@ export function* fetchCanvasAnnotations({ canvasId, windowId }) {
   const miradorCanvas = getMiradorCanvas(canvas);
 
   return yield all([
-    // IIIF v2
-    ...miradorCanvas.annotationListUris
-      .filter((uri) => !(annotations[canvas.id] && annotations[canvas.id][uri]))
-      .map((uri) => put(requestAnnotation(canvas.id, uri))),
     // IIIF v3
     ...miradorCanvas.canvasAnnotationPages
       .filter((annotation) => !(annotations[canvas.id] && annotations[canvas.id][annotation.id]))
