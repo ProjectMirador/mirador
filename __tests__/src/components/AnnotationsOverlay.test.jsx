@@ -1,56 +1,132 @@
-import { cloneElement } from 'react';
-import { render, screen } from '@tests/utils/test-utils';
+import { act, render, screen } from '@tests/utils/test-utils';
 import OpenSeadragon from 'openseadragon';
-import MiradorManifest from '@src/lib/MiradorManifest';
-import { getCanvasWorld } from '../../utils/mirador-wrappers';
-import { AnnotationsOverlay } from '@src/components/AnnotationsOverlay';
+import deepmerge from 'deepmerge';
+import AnnotationsOverlay from '@src/containers/AnnotationsOverlay';
 import OpenSeadragonCanvasOverlay from '@src/lib/OpenSeadragonCanvasOverlay';
-import AnnotationList from '@src/lib/AnnotationList';
-import fixture from '../../fixtures/version-2/019.json';
+import settings from '@src/config/settings';
+import { buildManifestV3 } from '@tests/utils/build-manifest';
+import { buildMiradorState } from '@tests/utils/build-state';
 
-const canvases = new MiradorManifest(fixture).getSequences()[0].getCanvases();
+vi.mock('@src/lib/OpenSeadragonCanvasOverlay');
 
-vi.mock('../../../src/lib/OpenSeadragonCanvasOverlay');
+const manifest = buildManifestV3({
+  items: [{ id: 'http://example.org/canvas/1', type: 'Canvas', height: 1800, width: 1200 }],
+});
+const canvasId = manifest.items[0].id;
+
+const annotationPage = (items) => ({
+  id: 'foo',
+  type: 'AnnotationPage',
+  items,
+});
+
+const lineAnnotation = {
+  id: 'http://example.org/identifier/annotation/anno-line',
+  type: 'Annotation',
+  motivation: 'painting',
+  target: `${canvasId}#xywh=100,100,250,20`,
+};
 
 /** */
-const createWrapper = (props) => {
+function renderOverlay({
+  annotations = [],
+  companionWindows = [{ content: 'annotations' }],
+  config = {},
+  viewer = undefined,
+  windowState = {},
+} = {}) {
   render(<div data-testid="osd" />);
-  const viewer = new OpenSeadragon({ element: screen.getByTestId('osd') });
-  const component = (
-    <AnnotationsOverlay
-      annotations={[]}
-      viewer={viewer}
-      classes={{}}
-      searchAnnotations={[]}
-      windowId="base"
-      config={{}}
-      updateViewport={vi.fn()}
-      canvasWorld={getCanvasWorld(canvases)}
-      {...props}
-    />
-  );
+  const osdViewer = viewer === undefined ? new OpenSeadragon({ element: screen.getByTestId('osd') }) : viewer;
+  const annotationsByCanvas = annotations.length
+    ? {
+        [canvasId]: Object.fromEntries(annotations.map((page) => [page.id, { id: page.id, json: page }])),
+      }
+    : {};
+  const preloadedState = buildMiradorState({
+    annotations: annotationsByCanvas,
+    config: deepmerge(settings, config),
+    windows: [
+      {
+        companionWindows,
+        manifest,
+        visibleCanvases: [canvasId],
+        ...windowState,
+      },
+    ],
+  });
+  const [windowId] = preloadedState.workspace.windowIds;
+  const rendered = render(<AnnotationsOverlay viewer={osdViewer} windowId={windowId} />, { preloadedState });
 
-  return { component, viewer, ...render(component) };
+  return { ...rendered, preloadedState, viewer: osdViewer, windowId };
+}
+
+const raiseCanvasClick = (viewer, event = {}) => {
+  act(() => {
+    viewer.raiseEvent('canvas-click', {
+      eventSource: { viewport: viewer.viewport },
+      position: new OpenSeadragon.Point(101, 101),
+      ...event,
+    });
+  });
 };
+
+const raiseUpdateViewport = (viewer) => {
+  act(() => viewer.raiseEvent('update-viewport'));
+};
+
+/** */
+function mockCanvasOverlay() {
+  const renderedShapes = [];
+  const context2d = {
+    fill: (path) => renderedShapes.push({ path, type: 'fill' }),
+    // SvgSelector hit-testing uses context2d.isPointInPath (unlike #xywh fragment bounding-box math).
+    isPointInPath: () => true,
+    restore: vi.fn(),
+    save: vi.fn(),
+    scale: vi.fn(),
+    setLineDash: vi.fn(),
+    setTransform: vi.fn(),
+    stroke: (path) => renderedShapes.push({ path, strokeStyle: context2d.strokeStyle, type: 'path' }),
+    strokeRect: (...rect) => renderedShapes.push({ rect, strokeStyle: context2d.strokeStyle, type: 'rect' }),
+    translate: vi.fn(),
+  };
+
+  OpenSeadragonCanvasOverlay.mockImplementation(function () {
+    return {
+      canvasUpdate: (draw) => draw(),
+      clear: vi.fn(),
+      context2d,
+      resize: vi.fn(),
+      scale: 0.05,
+    };
+  });
+
+  return { context2d, renderedShapes };
+}
 
 describe('AnnotationsOverlay', () => {
   beforeEach(() => {
     OpenSeadragonCanvasOverlay.mockClear();
   });
 
-  describe('componentDidUpdate', () => {
-    it('sets up a OpenSeadragonCanvasOverlay', () => {
-      const { component, rerender } = createWrapper();
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-      rerender(cloneElement(component, { classes: { whatever: 'value' } }));
+  describe('OpenSeadragon overlay lifecycle', () => {
+    it('sets up an OpenSeadragonCanvasOverlay', () => {
+      const { preloadedState, rerender, viewer, windowId } = renderOverlay();
+
+      rerender(<AnnotationsOverlay viewer={viewer} windowId={windowId} />, { preloadedState });
       expect(OpenSeadragonCanvasOverlay).toHaveBeenCalledTimes(1);
     });
 
     it('sets up a listener on update-viewport', () => {
-      const { component, rerender, viewer } = createWrapper({ viewer: null });
+      const { preloadedState, rerender, windowId } = renderOverlay({ viewer: null });
+      const viewer = new OpenSeadragon({ element: screen.getByTestId('osd') });
       const mockAddHandler = vi.spyOn(viewer, 'addHandler');
 
-      rerender(cloneElement(component, { viewer }));
+      rerender(<AnnotationsOverlay viewer={viewer} windowId={windowId} />, { preloadedState });
       expect(mockAddHandler).toHaveBeenCalledWith('update-viewport', expect.anything());
     });
 
@@ -67,19 +143,16 @@ describe('AnnotationsOverlay', () => {
         };
       });
 
-      const { component, rerender, viewer } = createWrapper({ viewer: null });
-
+      const { preloadedState, rerender, windowId } = renderOverlay({
+        annotations: [annotationPage([lineAnnotation])],
+        viewer: null,
+      });
+      const viewer = new OpenSeadragon({ element: screen.getByTestId('osd') });
       const forceRedraw = vi.spyOn(viewer, 'forceRedraw');
 
-      rerender(
-        cloneElement(component, {
-          annotations: [new AnnotationList({ '@id': 'foo', resources: [{ foo: 'bar' }] })],
-          viewer,
-        }),
-      );
+      rerender(<AnnotationsOverlay viewer={viewer} windowId={windowId} />, { preloadedState });
 
-      // OSD ordinarily would fire this event:
-      viewer.raiseEvent('update-viewport');
+      raiseUpdateViewport(viewer);
 
       expect(clear).toHaveBeenCalled();
       expect(resize).toHaveBeenCalled();
@@ -87,7 +160,7 @@ describe('AnnotationsOverlay', () => {
       expect(forceRedraw).toHaveBeenCalled();
     });
 
-    // Regression test for https://github.com/ProjectMirador/mirador/issues/4525
+    // Regression test for https://github.com
     it('stops responding to update-viewport once unmounted', () => {
       const clear = vi.fn();
       const resize = vi.fn();
@@ -101,15 +174,15 @@ describe('AnnotationsOverlay', () => {
         };
       });
 
-      const { component, rerender, viewer, unmount } = createWrapper({ viewer: null });
+      const { preloadedState, rerender, unmount, windowId } = renderOverlay({ viewer: null });
+      const viewer = new OpenSeadragon({ element: screen.getByTestId('osd') });
 
-      rerender(cloneElement(component, { viewer }));
-
+      rerender(<AnnotationsOverlay viewer={viewer} windowId={windowId} />, { preloadedState });
       unmount();
 
       // OSD doesn't know the component unmounted -- simulate its animation
       // loop still firing after the fact.
-      viewer.raiseEvent('update-viewport');
+      raiseUpdateViewport(viewer);
 
       expect(clear).not.toHaveBeenCalled();
       expect(resize).not.toHaveBeenCalled();
@@ -119,289 +192,230 @@ describe('AnnotationsOverlay', () => {
 
   describe('annotationsToContext', () => {
     it('converts the annotations to canvas and checks that the canvas is displayed', () => {
-      const strokeRect = vi.fn();
-      const context2d = {
-        restore: () => {},
-        save: () => {},
-        scale: () => {},
-        strokeRect,
-        translate: () => {},
-      };
-
-      OpenSeadragonCanvasOverlay.mockImplementation(function () {
-        return {
-          canvasUpdate: (f) => f(),
-          clear: vi.fn(),
-          context2d,
-          resize: vi.fn(),
-          scale: 0.05,
-        };
+      const { context2d, renderedShapes } = mockCanvasOverlay();
+      const { viewer } = renderOverlay({
+        annotations: [
+          annotationPage([
+            {
+              id: 'http://example.org/identifier/annotation/context-anno',
+              type: 'Annotation',
+              motivation: 'painting',
+              target: `${canvasId}#xywh=10,10,100,200`,
+            },
+          ]),
+        ],
+        config: {
+          theme: {
+            palette: {
+              annotations: {
+                default: { strokeStyle: 'yellow' },
+              },
+            },
+          },
+        },
+        windowState: { highlightAllAnnotations: true },
       });
 
-      const palette = {
-        default: { strokeStyle: 'yellow' },
-      };
-      const { component, rerender, viewer } = createWrapper({
-        palette: { annotations: palette },
-        viewer: null,
+      raiseUpdateViewport(viewer);
+
+      expect(context2d.strokeStyle).toEqual('yellow');
+      expect(context2d.lineWidth).toEqual(20);
+      expect(renderedShapes).toContainEqual({
+        rect: Array.of(10, 10, 100, 200),
+        strokeStyle: 'yellow',
+        type: 'rect',
       });
-
-      rerender(
-        cloneElement(component, {
-          annotations: [
-            new AnnotationList({
-              '@id': 'foo',
-              resources: [
-                {
-                  on: 'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json#xywh=10,10,100,200',
-                },
-              ],
-            }),
-          ],
-          viewer,
-        }),
-      );
-
-      // OSD ordinarily would fire this event:
-      viewer.raiseEvent('update-viewport');
-
-      const context = context2d;
-      expect(context.strokeStyle).toEqual('yellow');
-      expect(context.lineWidth).toEqual(20);
-      expect(strokeRect).toHaveBeenCalledWith(10, 10, 100, 200);
     });
   });
 
   describe('onCanvasClick', () => {
-    it('triggers a selectAnnotation for the clicked-on annotation', () => {
-      const selectAnnotation = vi.fn();
-
-      const { viewer } = createWrapper({
-        annotations: [
-          new AnnotationList({
-            '@id': 'foo',
-            resources: [
-              {
-                '@id': 'http://example.org/identifier/annotation/anno-line',
-                '@type': 'oa:Annotation',
-                motivation: 'sc:painting',
-                on: 'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json#xywh=100,100,250,20',
-              },
-            ],
-          }),
-        ],
-        selectAnnotation,
+    it('selects the annotation clicked in the canvas', () => {
+      const { renderedShapes } = mockCanvasOverlay();
+      const { viewer } = renderOverlay({
+        annotations: [annotationPage([lineAnnotation])],
       });
 
-      viewer.raiseEvent('canvas-click', {
-        eventSource: { viewport: viewer.viewport },
-        position: new OpenSeadragon.Point(101, 101),
-      });
+      raiseCanvasClick(viewer);
+      raiseUpdateViewport(viewer);
 
-      expect(selectAnnotation).toHaveBeenCalledWith('base', 'http://example.org/identifier/annotation/anno-line');
+      expect(renderedShapes).toContainEqual({
+        rect: [100, 100, 250, 20],
+        strokeStyle: settings.theme.palette.annotations.selected.strokeStyle,
+        type: 'rect',
+      });
     });
 
-    it('triggers a selectAnnotation for a clicked-on svgSelector annotation', () => {
-      const selectAnnotation = vi.fn();
-
-      // isAnnotationAtPoint's svgSelector branch hit-tests via
-      // context2d.isPointInPath, unlike the fragmentSelector branch used by
-      // the other onCanvasClick tests, which never touches osdCanvasOverlay.
-      OpenSeadragonCanvasOverlay.mockImplementation(function () {
-        return { context2d: { isPointInPath: () => true } };
-      });
-
-      const { viewer } = createWrapper({
+    it('selects a clicked SVG-selector annotation', () => {
+      const { renderedShapes } = mockCanvasOverlay();
+      const annotationId = 'http://example.org/identifier/annotation/anno-svg';
+      const { viewer } = renderOverlay({
         annotations: [
-          new AnnotationList({
-            '@id': 'foo',
-            resources: [
-              {
-                '@id': 'http://example.org/identifier/annotation/anno-svg',
-                '@type': 'oa:Annotation',
-                motivation: 'sc:painting',
-                on: {
-                  full: 'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json',
-                  selector: {
-                    item: {
-                      '@type': 'oa:SvgSelector',
-                      value: '<svg xmlns="http://www.w3.org/2000/svg"><rect x="90" y="90" width="300" height="40" /></svg>',
-                    },
-                  },
+          annotationPage([
+            {
+              id: annotationId,
+              type: 'Annotation',
+              motivation: 'painting',
+              target: {
+                source: canvasId,
+                selector: {
+                  type: 'SvgSelector',
+                  value: '<svg xmlns="http://w3.org"><rect x="90" y="90" width="300" height="40" /></svg>',
                 },
               },
-            ],
-          }),
+            },
+          ]),
         ],
-        selectAnnotation,
       });
 
-      viewer.raiseEvent('canvas-click', {
-        eventSource: { viewport: viewer.viewport },
-        position: new OpenSeadragon.Point(101, 101),
-      });
+      raiseCanvasClick(viewer);
+      raiseUpdateViewport(viewer);
 
-      expect(selectAnnotation).toHaveBeenCalledWith('base', 'http://example.org/identifier/annotation/anno-svg');
+      expect(renderedShapes).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            strokeStyle: settings.theme.palette.annotations.selected.strokeStyle,
+            type: 'path',
+          }),
+        ]),
+      );
     });
 
-    it('triggers a deselectAnnotation for an already-selected annotation', () => {
-      const deselectAnnotation = vi.fn();
+    it('deselects an already-selected annotation when clicked', () => {
+      const { renderedShapes } = mockCanvasOverlay();
+      const { viewer } = renderOverlay({
+        annotations: [annotationPage([lineAnnotation])],
+        windowState: { selectedAnnotationId: lineAnnotation.id },
+      });
 
-      const { viewer } = createWrapper({
+      raiseUpdateViewport(viewer);
+      expect(renderedShapes).toContainEqual({
+        rect: [100, 100, 250, 20],
+        strokeStyle: settings.theme.palette.annotations.selected.strokeStyle,
+        type: 'rect',
+      });
+      renderedShapes.length = 0;
+
+      raiseCanvasClick(viewer);
+      raiseUpdateViewport(viewer);
+
+      expect(renderedShapes).toHaveLength(0);
+    });
+
+    it('selects the closest annotation when annotations overlap', () => {
+      const { renderedShapes } = mockCanvasOverlay();
+      const { viewer } = renderOverlay({
         annotations: [
-          new AnnotationList({
-            '@id': 'foo',
-            resources: [
-              {
-                '@id': 'http://example.org/identifier/annotation/anno-line',
-                '@type': 'oa:Annotation',
-                motivation: 'sc:painting',
-                on: 'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json#xywh=100,100,250,20',
-              },
-            ],
-          }),
+          annotationPage([
+            lineAnnotation,
+            {
+              id: 'http://example.org/identifier/annotation/larger-box',
+              type: 'Annotation',
+              motivation: 'painting',
+              target: `${canvasId}#xywh=0,0,250,250`,
+            },
+            {
+              id: 'http://example.org/identifier/annotation/on-another-canvas',
+              type: 'Annotation',
+              motivation: 'painting',
+              target: `${'http://iiif.io/some-other-canvas#xywh=101,101,3,3'}`,
+            },
+          ]),
         ],
-        deselectAnnotation,
-        selectedAnnotationId: 'http://example.org/identifier/annotation/anno-line',
+        windowState: { highlightAllAnnotations: true },
       });
 
-      viewer.raiseEvent('canvas-click', {
-        eventSource: { viewport: viewer.viewport },
-        position: new OpenSeadragon.Point(101, 101),
-      });
+      raiseCanvasClick(viewer);
+      raiseUpdateViewport(viewer);
 
-      expect(deselectAnnotation).toHaveBeenCalledWith('base', 'http://example.org/identifier/annotation/anno-line');
+      expect(renderedShapes).toContainEqual({
+        rect: [100, 100, 250, 20],
+        strokeStyle: settings.theme.palette.annotations.selected.strokeStyle,
+        type: 'rect',
+      });
+      expect(renderedShapes).toContainEqual({
+        rect: [0, 0, 250, 250],
+        strokeStyle: settings.theme.palette.annotations.default.strokeStyle,
+        type: 'rect',
+      });
+      expect(renderedShapes).toHaveLength(2);
     });
 
-    it('selects the closest annotation', () => {
-      const selectAnnotation = vi.fn();
-
-      const { viewer } = createWrapper({
-        annotations: [
-          new AnnotationList({
-            '@id': 'foo',
-            resources: [
-              {
-                '@id': 'http://example.org/identifier/annotation/anno-line',
-                '@type': 'oa:Annotation',
-                motivation: 'sc:painting',
-                on: 'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json#xywh=100,100,250,20',
-              },
-              {
-                '@id': 'http://example.org/identifier/annotation/larger-box',
-                '@type': 'oa:Annotation',
-                motivation: 'sc:painting',
-                on: 'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json#xywh=0,0,250,250',
-              },
-              {
-                '@id': 'http://example.org/identifier/annotation/on-another-canvas',
-                '@type': 'oa:Annotation',
-                motivation: 'sc:painting',
-                on: 'http://iiif.io/some-other-canvas#xywh=101,101,3,3',
-              },
-            ],
-          }),
-        ],
-        selectAnnotation,
-      });
-
-      viewer.raiseEvent('canvas-click', {
-        eventSource: { viewport: viewer.viewport },
-        position: new OpenSeadragon.Point(101, 101),
-      });
-
-      expect(selectAnnotation).toHaveBeenCalledWith('base', 'http://example.org/identifier/annotation/anno-line');
-    });
-
-    /** Raises canvas-click over the single test annotation with the given gesture shape */
     const clickAnnotationWithGesture = (pointerType, quick) => {
-      const selectAnnotation = vi.fn();
-
-      const { viewer } = createWrapper({
-        annotations: [
-          new AnnotationList({
-            '@id': 'foo',
-            resources: [
-              {
-                '@id': 'http://example.org/identifier/annotation/anno-line',
-                '@type': 'oa:Annotation',
-                motivation: 'sc:painting',
-                on: 'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json#xywh=100,100,250,20',
-              },
-            ],
-          }),
-        ],
-        selectAnnotation,
+      const { renderedShapes } = mockCanvasOverlay();
+      const { viewer } = renderOverlay({
+        annotations: [annotationPage([lineAnnotation])],
       });
 
-      viewer.raiseEvent('canvas-click', {
-        eventSource: { viewport: viewer.viewport },
+      raiseCanvasClick(viewer, {
         originalEvent: { pointerType },
-        position: new OpenSeadragon.Point(101, 101),
         quick,
       });
 
-      return selectAnnotation;
+      raiseUpdateViewport(viewer);
+      return renderedShapes;
     };
 
     it('ignores a non-quick touch gesture (pinch/pan) over an annotation', () => {
-      expect(clickAnnotationWithGesture('touch', false)).not.toHaveBeenCalled();
+      expect(clickAnnotationWithGesture('touch', false)).toHaveLength(0);
     });
 
     it('ignores a non-quick pen gesture over an annotation', () => {
-      expect(clickAnnotationWithGesture('pen', false)).not.toHaveBeenCalled();
+      expect(clickAnnotationWithGesture('pen', false)).toHaveLength(0);
     });
 
-    it('still selects on a quick touch tap over an annotation', () => {
-      expect(clickAnnotationWithGesture('touch', true)).toHaveBeenCalledWith(
-        'base',
-        'http://example.org/identifier/annotation/anno-line',
-      );
+    it('selects an annotation on a quick touch tap over an annotation', () => {
+      expect(clickAnnotationWithGesture('touch', true)).toContainEqual({
+        rect: [100, 100, 250, 20],
+        strokeStyle: settings.theme.palette.annotations.selected.strokeStyle,
+        type: 'rect',
+      });
     });
   });
 
   describe('onCanvasMouseMove', () => {
-    it('triggers the hover event for every annotation at that point', () => {
+    it('updates hovered annotation IDs for every annotation under the pointer', () => {
       vi.useFakeTimers();
-      const hoverAnnotation = vi.fn();
-
-      const { viewer } = createWrapper({
+      const { renderedShapes } = mockCanvasOverlay();
+      const { viewer } = renderOverlay({
         annotations: [
-          new AnnotationList({
-            '@id': 'foo',
-            resources: [
-              {
-                '@id': 'foo',
-                '@type': 'oa:Annotation',
-                motivation: 'sc:painting',
-                on: 'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json#xywh=100,100,250,20',
-              },
-              {
-                '@id': 'bar',
-                '@type': 'oa:Annotation',
-                motivation: 'sc:painting',
-                on: 'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json#xywh=0,0,250,250',
-              },
-              {
-                '@id': 'irrelevant-box',
-                '@type': 'oa:Annotation',
-                motivation: 'sc:painting',
-                on: 'http://iiif.io/api/presentation/2.0/example/fixtures/canvas/24/c1.json#xywh=0,0,50,50',
-              },
-            ],
-          }),
+          annotationPage([
+            { ...lineAnnotation, id: 'foo' },
+            {
+              id: 'bar',
+              type: 'Annotation',
+              motivation: 'painting',
+              target: `${canvasId}#xywh=0,0,250,250`,
+            },
+            {
+              id: 'irrelevant-box',
+              type: 'Annotation',
+              motivation: 'painting',
+              target: `${canvasId}#xywh=0,0,50,50`,
+            },
+          ]),
         ],
-        hoverAnnotation,
       });
 
-      viewer.raiseEvent('mouse-move', {
-        position: new OpenSeadragon.Point(101, 101),
+      act(() => {
+        viewer.raiseEvent('mouse-move', {
+          position: new OpenSeadragon.Point(101, 101),
+        });
+        vi.advanceTimersByTime(20);
       });
 
-      vi.advanceTimersByTime(20);
-      expect(hoverAnnotation).toHaveBeenCalledWith('base', ['foo', 'bar']);
+      raiseUpdateViewport(viewer);
 
-      vi.useRealTimers();
+      expect(renderedShapes).toContainEqual({
+        rect: [100, 100, 250, 20],
+        strokeStyle: settings.theme.palette.annotations.hovered.strokeStyle,
+        type: 'rect',
+      });
+      expect(renderedShapes).toContainEqual({
+        rect: [0, 0, 250, 250],
+        strokeStyle: settings.theme.palette.annotations.hovered.strokeStyle,
+        type: 'rect',
+      });
+      expect(renderedShapes).toHaveLength(2);
     });
   });
 });
