@@ -55,6 +55,16 @@ class ThumbnailFactory {
     this.getMiradorManifest = getMiradorManifest;
   }
 
+  with({ maxHeight, maxWidth }) {
+    return new ThumbnailFactory(
+      { ...this.iiifOpts, maxHeight, maxWidth },
+      {
+        getMiradorCanvas: this.getMiradorCanvas,
+        getMiradorManifest: this.getMiradorManifest,
+      },
+    );
+  }
+
   /** */
   static staticImageUrl(resource) {
     return {
