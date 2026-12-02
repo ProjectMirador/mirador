@@ -107,10 +107,7 @@ export const getProviderLogo = createSelector(
  * @param {object} props
  * @returns {string|null}
  */
-export const getManifestLogo = createSelector(
-  [getManifestoInstance, getProviderLogo],
-  (manifest, v3logo) => v3logo || (manifest && manifest.getLogo()),
-);
+export const getManifestLogo = getProviderLogo;
 
 /**
  * Return the IIIF v3 homepage of a manifest or null.
@@ -233,20 +230,16 @@ export const getRequiredStatement = createSelector(
 );
 
 /**
- * Return the IIIF v2 rights (v3) or license (v2) data from a manifest or null
+ * Return the IIIF v2 rights (v3) data from a manifest or null
  * @param {object} state
  * @param {object} props
  * @param {string} props.manifestId
  * @param {string} props.windowId
  * @returns {string|null}
  */
-export const getRights = createSelector(
-  [getProperty('rights'), getProperty('license'), getManifestLocale],
-  (rights, license, locale) => {
-    const data = rights || license;
-    return asArray(PropertyValue.parse(data).getValues(locale));
-  },
-);
+export const getRights = createSelector([getProperty('rights'), getManifestLocale], (rights, locale) => {
+  return asArray(PropertyValue.parse(rights).getValues(locale));
+});
 
 /**
  * Return the supplied thumbnail for a manifest or null.
@@ -342,15 +335,9 @@ export const getManifestMetadata = createSelector(
 function getLocalesForStructure(item) {
   const languages = new Set([]);
 
-  /** Extract language indicators from IIIF v2 or v3 manifests */
+  /** Extract language indicators from IIIF v3 manifests */
   const extractLanguage = (i) => {
     if (!(i && typeof i === 'object')) return;
-
-    // IIIF v2 pattern
-    if (i['@language'] && i['@value']) {
-      languages.add(i['@language']);
-      return;
-    }
 
     // IIIF v3 pattern
     Object.keys(i).forEach((key) => {

@@ -15,10 +15,6 @@ export const getSequences = createSelector([getManifestoInstance], (manifest) =>
   if (!manifest || !manifest.getTopRanges) return null;
 
   const topRangesOrRoot = manifest.getTopRanges();
-  const v2TopRanges = topRangesOrRoot.filter((r) => r.getProperty('viewingHint') === 'top');
-
-  if (v2TopRanges.length > 0) return v2TopRanges.map((s) => new MiradorRangeSequence(s, manifest));
-
   let v3RangeSequences = [];
 
   if (topRangesOrRoot.length === 1) {
@@ -28,7 +24,7 @@ export const getSequences = createSelector([getManifestoInstance], (manifest) =>
   if (v3RangeSequences.length > 0) return v3RangeSequences.map((s) => new MiradorRangeSequence(s, manifest));
 
   const sequences = [].concat(
-    // v2: multi-sequence manifests, or v3: items
+    // v3: items
     manifest.getSequences(),
   );
 

@@ -58,21 +58,14 @@ export default class MiradorManifest {
    * @return {Canvas}
    */
   get startCanvas() {
-    let canvasId;
-
     const sequence = this.manifest.getSequences()[0];
 
     if (!sequence) return undefined;
 
-    // IIIF v2
-    canvasId = sequence.getProperty('startCanvas');
+    // IIIF v3
+    const start = this.manifest.getProperty('start') || sequence.getProperty('start');
 
-    if (!canvasId) {
-      // IIIF v3
-      const start = this.manifest.getProperty('start') || sequence.getProperty('start');
-
-      canvasId = start && (start.id || start.source);
-    }
+    const canvasId = start && (start.id || start.source);
 
     return (canvasId && sequence.getCanvasById(canvasId)) || undefined;
   }

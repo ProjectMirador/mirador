@@ -164,7 +164,7 @@ export const getCanvasMetadata = createSelector(
 );
 
 /**
- * Return the canvas summary (IIIF v3) or description (IIIF v2) in the current locale.
+ * Return the canvas summary in the current locale.
  * @param {object} state
  * @param {object} props
  * @param {string} props.canvasId
@@ -172,7 +172,7 @@ export const getCanvasMetadata = createSelector(
  * @returns {string|null|undefined}
  */
 export const getCanvasDescription = createSelector([getCanvas, getManifestLocale], (canvas, locale) => {
-  const summary = canvas && (canvas.getProperty('summary') || canvas.getProperty('description'));
+  const summary = canvas && canvas.getProperty('summary');
 
   return summary && PropertyValue.parse(summary, locale).getValue(locale);
 });
