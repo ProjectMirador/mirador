@@ -129,7 +129,7 @@ describe('getManifestTitle', () => {
 
   it('should return undefined if manifest undefined', () => {
     const received = getManifestTitle({ manifests: {} }, { manifestId: 'x' });
-    expect(received).toBeUndefined();
+    expect(received).toBeNull();
   });
 });
 
@@ -148,7 +148,7 @@ describe('getManifestSummary', () => {
 
   it('should return undefined if manifest undefined', () => {
     const received = getManifestSummary({ manifests: {} }, { manifestId: 'x' });
-    expect(received).toBeUndefined();
+    expect(received).toBeNull();
   });
 });
 
@@ -205,7 +205,7 @@ describe('getManifestProviderName', () => {
 
   it('should return undefined if manifest undefined', () => {
     const received = getManifestProviderName({ manifests: {} }, { manifestId: 'x' });
-    expect(received).toBeUndefined();
+    expect(received).toBeNull();
   });
 });
 
@@ -344,7 +344,7 @@ describe('getManifestUrl', () => {
 
 describe('getDestructuredMetadata', () => {
   it('should return the first value of label/value attributes for each object in the array ', () => {
-    const iiifResource = new MiradorManifest(manifestFixture002);
+    const iiifResource = new MiradorManifest(manifestFixture002).json;
     const received = getDestructuredMetadata(iiifResource);
     const expected = [
       {
@@ -357,7 +357,7 @@ describe('getDestructuredMetadata', () => {
   });
 
   it('returns an empty array if there is no metadata', () => {
-    const iiifResource = new MiradorManifest(manifestFixture019);
+    const iiifResource = new MiradorManifest(manifestFixture019).json;
     const received = getDestructuredMetadata(iiifResource);
 
     expect(received).toEqual([]);
@@ -543,7 +543,7 @@ describe('getManifestSearchService', () => {
 
   it('is null if no search service is specified', () => {
     const state = { manifests: { x: { json: manifestFixture019 } } };
-    expect(getManifestSearchService(state, { manifestId: 'x' })).toBeNull();
+    expect(getManifestSearchService(state, { manifestId: 'x' })).toBeUndefined();
   });
 });
 
@@ -567,6 +567,6 @@ describe('getManifestAutocompleteService', () => {
 
   it('is null if no search service is specified', () => {
     const state = { manifests: { x: { json: manifestFixture019 } } };
-    expect(getManifestAutocompleteService(state, { manifestId: 'x' })).toBeNull();
+    expect(getManifestAutocompleteService(state, { manifestId: 'x' })).toBeUndefined();
   });
 });

@@ -160,7 +160,7 @@ export const getCanvasLabel = createSelector(
  */
 export const getCanvasMetadata = createSelector(
   [getCanvas, getManifestLocale],
-  (canvas, locale) => canvas && getDestructuredMetadata(canvas, locale),
+  (canvas, locale) => canvas && getDestructuredMetadata(canvas.__jsonld, locale),
 );
 
 /**
