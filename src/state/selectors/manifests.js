@@ -17,7 +17,8 @@ const getManifestJson = createSelector(
 /** */
 export const getLocale = createSelector(
   [getCompanionWindowLocale, getConfig, (state, { locale }) => locale],
-  (companionWindowLocale, config = {}, locale) => locale || companionWindowLocale || config.language || config.fallbackLanguages,
+  (companionWindowLocale, config = {}, locale) =>
+    locale || companionWindowLocale || config.language || config.fallbackLanguages || 'en',
 );
 
 const defaultManifestStatus = Object.freeze({ missing: true });
@@ -61,11 +62,7 @@ export const getManifestoInstance = createSelector(getManifestJson, (manifestJso
   }
 });
 
-export const getManifestLocale = createSelector(
-  [getManifestoInstance, getLocale],
-  (manifest, locale) =>
-    locale ?? (manifest && manifest.options && manifest.options.locale && manifest.options.locale.replace(/-.*$/, '')),
-);
+export const getManifestLocale = getLocale;
 
 /** */
 function getProperty(property) {
