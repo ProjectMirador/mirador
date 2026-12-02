@@ -6,8 +6,8 @@ import { getMiradorCanvasWrapper, getMiradorManifestWrapper } from './wrappers';
 import { ThumbnailFactory } from '../../lib/ThumbnailFactory';
 
 /** memoize thumbnail opts for selector */
-export const getIiifThumbnailOpts = createSelector(
-  [getThumbnailsConfig, (state, maxHeight, maxWidth) => maxHeight, (state, maxHeight, maxWidth) => maxWidth],
+const getIiifThumbnailOpts = createSelector(
+  [getThumbnailsConfig, (_state, { maxHeight } = {}) => maxHeight, (_state, { maxWidth } = {}) => maxWidth],
   (thumbnails, maxHeight, maxWidth) => ({
     maxHeight,
     maxWidth,
@@ -18,8 +18,9 @@ export const getIiifThumbnailOpts = createSelector(
 /**
  *  Instantiate a thumbnail factory.
  * @param {object} state
- * @param {integer} maxHeight
- * @param {integer} maxWidth
+ * @param {object} props
+ * @param {integer} props.maxHeight
+ * @param {integer} props.maxWidth
  * @return {object}
  */
 export const getThumbnailFactory = createSelector(

@@ -100,7 +100,7 @@ export const getManifestProviderName = createSelector(
 export const getProviderLogo = createSelector(
   // getThumbnailFactory takes (state, maxHeight, maxWidth); the provider logo is
   // rendered at its natural size, so no dimensions are requested here.
-  [getProperty('provider'), (state) => getThumbnailFactory(state)],
+  [getProperty('provider'), getThumbnailFactory],
   (provider, thumbnailFactory) => {
     const logo = provider && provider[0] && provider[0].logo && provider[0].logo[0];
     if (!logo) return null;
@@ -263,13 +263,12 @@ export const getRights = createSelector(
  * @param {string} props.windowId
  * @returns {string|null}
  */
-export function getManifestThumbnail(state, props) {
-  const manifest = getManifestoInstance(state, props);
-  const thumbnailFactory = getThumbnailFactory(state, 80, 120);
+export const getManifestThumbnail = createSelector([getManifestoInstance, getThumbnailFactory], (manifest, thumbnailFactory) => {
   if (!manifest) return undefined;
-  const thumbnail = thumbnailFactory.get(manifest);
+
+  const thumbnail = thumbnailFactory.with({ maxHeight: 80, maxWidth: 120 }).get(manifest);
   return thumbnail && thumbnail.url;
-}
+});
 
 /**
  * Return manifest title.
