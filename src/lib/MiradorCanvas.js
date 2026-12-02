@@ -177,8 +177,7 @@ export default class MiradorCanvas {
   onFragment(id) {
     const resourceAnnotation = this.resourceAnnotation(id);
     if (!resourceAnnotation) return undefined;
-    // IIIF v2 uses `on`; v3+ uses `target`
-    const fragment = MiradorCanvas.xywhFragment(resourceAnnotation.getProperty('on') || resourceAnnotation.getProperty('target'));
+    const fragment = MiradorCanvas.xywhFragment(resourceAnnotation.getProperty('target'));
     if (!fragment) return undefined;
     return fragment.split(',').map((str) => parseInt(str, 10));
   }

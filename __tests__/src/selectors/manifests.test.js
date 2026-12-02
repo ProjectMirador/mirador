@@ -73,7 +73,7 @@ describe('getManifestLogo()', () => {
 
   it('should return null if manifest has no logo', () => {
     const received = getManifestLogo({ manifests: { x: {} } }, { manifestId: 'x' });
-    expect(received).toBeUndefined();
+    expect(received).toBeNull();
   });
 });
 
