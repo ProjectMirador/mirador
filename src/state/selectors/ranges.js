@@ -29,15 +29,15 @@ function getAllParentIds(node) {
 }
 
 /** */
-function getVisibleNodeIdsInSubTree(nodes, canvasIds) {
-  return nodes.reduce((nodeIdAcc, node) => {
+function getVisibleNodeIdsInSubTree(tree, canvasIds) {
+  return tree.nodes.reduce((nodeIdAcc, node) => {
     const result = [];
     result.push(...nodeIdAcc);
     const nodeContainsVisibleCanvas = canvasIds.reduce(
       (acc, canvasId) => acc || rangeContainsCanvasId(node.data, canvasId),
       false,
     );
-    const subTreeVisibleNodeIds = node.nodes.length > 0 ? getVisibleNodeIdsInSubTree(node.nodes, canvasIds) : [];
+    const subTreeVisibleNodeIds = node.nodes.length > 0 ? getVisibleNodeIdsInSubTree(node, canvasIds) : [];
     result.push(...subTreeVisibleNodeIds);
     if (nodeContainsVisibleCanvas || subTreeVisibleNodeIds.length > 0) {
       result.push({
@@ -55,7 +55,7 @@ function getVisibleNodeIdsInSubTree(nodes, canvasIds) {
 /** */
 const getVisibleLeafAndBranchNodeIds = createSelector([getSequenceTreeStructure, getVisibleCanvasIds], (tree, canvasIds) => {
   if (canvasIds.length === 0 || !tree) return [];
-  return getVisibleNodeIdsInSubTree(tree.nodes, canvasIds);
+  return getVisibleNodeIdsInSubTree(tree, canvasIds);
 });
 
 /**
