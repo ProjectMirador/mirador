@@ -66,6 +66,7 @@ export function IIIFAuthentication({
   /** Render whatever shows up after the interactive login attempt fails */
   const renderFailure = () => (
     <WindowAuthenticationBar
+      label={label || t('authenticationFailed')}
       header={failureHeader}
       description={failureDescription}
       confirmButton={t('retry')}
