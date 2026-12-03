@@ -1,4 +1,4 @@
-import { render, screen } from '@tests/utils/test-utils';
+import { render, screen, waitFor, act } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@tests/mocks/server';
@@ -40,7 +40,6 @@ const searchResponse = {
     },
   ],
 };
-
 describe.each([
   ['Presentation 2', v2Manifest],
   ['Presentation 3', v3Manifest],
@@ -64,11 +63,21 @@ describe.each([
     const [windowId] = preloadedState.workspace.windowIds;
     const [companionWindowId] = preloadedState.windows[windowId].companionWindowIds;
 
-    return render(<SearchPanel id={companionWindowId} windowId={windowId} {...props} />, { preloadedState });
+    return {
+      ...render(<SearchPanel id={companionWindowId} windowId={windowId} {...props} />, { preloadedState }),
+      companionWindowId,
+      windowId,
+    };
   };
 
   beforeEach(() => {
     server.use(http.get(searchUrl, () => HttpResponse.json(searchResponse)));
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
   });
 
   it('renders a CompanionWindow', () => {
@@ -158,8 +167,15 @@ describe.each([
     expect(requestedUrl).toBe(`${searchUrl}?q=Dry+Cleaning+%26+Laundry`);
   });
 
-  it('does not suggest searches if the user has made a query', () => {
-    renderPanel(
+  it('does not suggest searches if the user has made a query', async () => {
+    server.use(
+      http.get(searchUrl, () => {
+        requestSettled = true;
+        return HttpResponse.json(contentSearchMock);
+      }),
+    );
+
+    const { store } = renderPanel(
       {},
       {
         search: {
@@ -171,5 +187,11 @@ describe.each([
     );
 
     expect(screen.queryByRole('button', { name: 'Search this document for "NSF"' })).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      const [windowSearches] = Object.values(store.getState().searches);
+      const [cwSearch] = Object.values(windowSearches);
+      expect(Object.values(cwSearch.data)[0]?.isFetching).toBe(false);
+    });
   });
 });
