@@ -19,6 +19,7 @@ export function buildManifestV2({
   canvasCount,
   canvasOverrides = {},
   manifestLogo = '',
+  licenseUrl = '',
   canvases = buildCanvasesV2({
     canvasOverrides,
     count: resolveCanvasCount(canvasCount, canvasOverrides),
@@ -32,6 +33,7 @@ export function buildManifestV2({
       '@id': id,
       '@type': 'sc:Manifest',
       label: 'Test Manifest',
+      ...(licenseUrl && { license: licenseUrl }),
       attribution: 'must be shown',
       ...(manifestLogo && { logo: { '@id': manifestLogo } }),
       sequences: [{ '@type': 'sc:Sequence', canvases }],
@@ -48,6 +50,7 @@ export function buildManifestV3({
   canvasCount,
   canvasOverrides = {},
   manifestLogo = '',
+  licenseUrl = '',
   id = ['http:', '', 'example.com', 'manifest'].join('/'),
   items = buildCanvasesV3({
     canvasOverrides,
@@ -62,6 +65,7 @@ export function buildManifestV3({
       ...(manifestLogo && { provider: [{ logo: { id: manifestLogo } }] }),
       items,
       label: { en: ['Test Manifest'] },
+      ...(licenseUrl && { rights: licenseUrl }),
       requiredStatement: {
         label: {
           en: ['Attribution'],

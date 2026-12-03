@@ -34,7 +34,7 @@ describe.each([
 
   it('renders the rights statement', () => {
     const licenseUrl = 'http://creativecommons.org/licenses/by/4.0/';
-    const manifest = buildManifest({ rights: licenseUrl });
+    const manifest = buildManifest({ licenseUrl });
     renderAttributionPanel(manifest);
 
     expect(screen.getByText('License')).toBeInTheDocument();
