@@ -6,8 +6,8 @@ import config from '../mirador-configs/single-bodleian';
 describe('Canvas navigation by clicking thumbnails', () => {
   setupIntegrationTestViewer(config);
 
-  // TODO: fix this (possible issue with lazy loading the images) -- no thumbnails are rendered
-
+  // TODO: convert to vitest-browser — ThumbnailNavigation uses react-window virtualization,
+  // which renders zero items when container dimensions are 0x0 in happy-dom/jsdom
   it.skip('navigates a manifest using thumbnail navigation', async (context) => {
     // Make sure we have the manifest
     const windowElement = await screen.findByRole('region', {

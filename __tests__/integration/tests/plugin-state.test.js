@@ -18,11 +18,12 @@ describe('how plugins relate to state', () => {
     expect(pluginState).toBeDefined();
   });
 
-  // TODO: not working, likely due to thumnails not loading, see thumbnail-navigation.test.js
-  it.skip('plugin can dispatch custom action to write to its reducer', async (context) => {
-    expect(context.miradorInstance.store.getState().pluginState.canvasChangeCount).toBe(0);
-    const nextCanvas = screen.getByRole('button', { name: 'Next item' });
+  it('plugin can dispatch custom action to write to its reducer', async (context) => {
+    const nextCanvas = await screen.findByRole('button', { name: 'Next item' });
+    const initialCount = context.miradorInstance.store.getState().pluginState.canvasChangeCount;
+
     fireEvent.click(nextCanvas);
-    expect(await context.miradorInstance.store.getState().pluginState.canvasChangeCount).toBe(1);
+
+    expect(context.miradorInstance.store.getState().pluginState.canvasChangeCount).toBe(initialCount + 1);
   });
 });

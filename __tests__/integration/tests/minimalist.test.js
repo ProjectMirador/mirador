@@ -18,7 +18,7 @@ describe('Minimalist configuration to Mirador', () => {
     const rightsButton = await screen.findByRole('tab', { name: /Rights/i });
     expect(rightsButton).toBeInTheDocument();
 
-    expect(screen.queryByRole('', { name: /Close window/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Close window/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Show sidebar/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add resource/i })).not.toBeInTheDocument();
   });

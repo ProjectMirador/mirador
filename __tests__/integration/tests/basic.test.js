@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest';
-import { screen, fireEvent, within } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
 import { setupIntegrationTestViewer } from '@tests/utils/test-utils';
 import config from '../mirador-configs/blank';
+
+const manifestUrl = 'https://iiif.io/api/cookbook/recipe/0266-full-canvas-annotation/manifest.json';
 
 describe('Basic end to end Mirador', () => {
   setupIntegrationTestViewer(config);
@@ -14,28 +16,24 @@ describe('Basic end to end Mirador', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add resource' }));
 
     // Input a manifest URL
-    // eslint-disable-next-line testing-library/no-node-access
-    fireEvent.change(document.getElementById('manifestURL'), {
-      target: {
-        value: 'https://iiif.io/api/cookbook/recipe/0266-full-canvas-annotation/manifest.json',
-      },
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: manifestUrl },
     });
 
-    fireEvent.click(screen.getByText('Add'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
-    // Click the added manifest item
-    // eslint-disable-next-line testing-library/no-node-access
-    const listItem = document.querySelector(
-      '[data-manifestid="https://iiif.io/api/cookbook/recipe/0266-full-canvas-annotation/manifest.json"]',
-    );
-    const button = await within(listItem).findByRole('button');
-    fireEvent.click(button);
-
-    // The viewer is loaded with the manifest
-    const element = await screen.findByRole('heading', {
+    // Wait for the added manifest item to appear and click it
+    const manifestButton = await screen.findByRole('button', {
       name: /Picture of Göttingen taken during the 2019 IIIF Conference/i,
     });
-    expect(element).toBeInTheDocument();
+    fireEvent.click(manifestButton);
+
+    // The viewer is loaded with the manifest
+    expect(
+      await screen.findByRole('heading', {
+        name: /Picture of Göttingen taken during the 2019 IIIF Conference/i,
+      }),
+    ).toBeInTheDocument();
 
     // Switching to elastic mode should keep the loaded manifest visible
     fireEvent.click(screen.getByRole('button', { name: 'Workspace settings' }));

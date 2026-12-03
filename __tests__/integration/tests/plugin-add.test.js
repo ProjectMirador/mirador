@@ -13,7 +13,7 @@ describe('add two plugins to <WorkspaceControlPanelButtons>', () => {
   });
 
   it('wrapped and added plugins are present', async () => {
-    const pluginDiv = screen.getByTestId('wrapped-plugin-with-adds');
+    const pluginDiv = await screen.findByTestId('wrapped-plugin-with-adds');
     // The umbrella icon that this component wraps
     // eslint-disable-next-line testing-library/no-node-access
     expect(pluginDiv.querySelector('.umbrella')).toBeInTheDocument();

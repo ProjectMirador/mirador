@@ -6,6 +6,7 @@ import config from '../mirador-configs/initial-viewer-config';
 describe('initialViewerConfig', () => {
   setupIntegrationTestViewer(config);
 
+  // TODO: convert to vitest-browser — requires real OpenSeadragon viewport dimensions and tile loading
   describe('initialViewerConfig', () => {
     it.skip('allows initialViewerConfig to be passed', async (context) => {
       expect(
