@@ -4,18 +4,27 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@tests/mocks/server';
 import { buildManifestV2, buildManifestV3 } from '@tests/utils/build-manifest';
 import { buildMiradorState } from '@tests/utils/build-state';
+import { getSelectedAnnotationId } from '@src/state/selectors';
 import SearchPanel from '@src/containers/SearchPanel';
 
-const presentation2Context = 'http://iiif.io/api/presentation/2/context.json';
+const presentation2Context = 'http://iiif.io/api/presentation/2.0/context.json';
 const search1Context = 'http://iiif.io/api/search/1/context.json';
 const search1Profile = 'http://iiif.io/api/search/1/search';
 const searchUrl = 'http://example.com/search';
 
 const v2Manifest = buildManifestV2({
+  canvases: [
+    { '@id': 'canvas-1', label: 'Canvas 1' },
+    { '@id': 'canvas-2', label: 'Canvas 2' },
+  ],
   service: [{ '@context': search1Context, '@id': searchUrl, profile: search1Profile }],
 });
 
 const v3Manifest = buildManifestV3({
+  canvases: [
+    { id: 'canvas-1', label: { en: ['Canvas 1'] } },
+    { id: 'canvas-2', label: { en: ['Canvas 2'] } },
+  ],
   service: [{ id: searchUrl, profile: search1Profile, type: 'SearchService1' }],
 });
 
@@ -40,6 +49,7 @@ const searchResponse = {
     },
   ],
 };
+
 describe.each([
   ['Presentation 2', v2Manifest],
   ['Presentation 3', v3Manifest],
@@ -91,7 +101,6 @@ describe.each([
       {},
       {
         search: {
-          data: { [`${searchUrl}?q=Wolpertinger`]: { isFetching: false, json: searchResponse } },
           query: 'Wolpertinger',
         },
       },
@@ -108,7 +117,6 @@ describe.each([
       {},
       {
         search: {
-          data: { [`${searchUrl}?q=Wolpertinger`]: { isFetching: false, json: searchResponse } },
           query: 'Wolpertinger',
         },
       },
@@ -168,18 +176,10 @@ describe.each([
   });
 
   it('does not suggest searches if the user has made a query', async () => {
-    server.use(
-      http.get(searchUrl, () => {
-        requestSettled = true;
-        return HttpResponse.json(contentSearchMock);
-      }),
-    );
-
-    const { store } = renderPanel(
+    renderPanel(
       {},
       {
         search: {
-          data: { [`${searchUrl}?q=blah`]: { isFetching: false, json: searchResponse } },
           query: 'blah',
         },
         window: { suggestedSearches: ['NSF'] },
@@ -187,11 +187,97 @@ describe.each([
     );
 
     expect(screen.queryByRole('button', { name: 'Search this document for "NSF"' })).not.toBeInTheDocument();
+    expect(await screen.findAllByRole('listitem')).toHaveLength(1);
+  });
 
-    await waitFor(() => {
-      const [windowSearches] = Object.values(store.getState().searches);
-      const [cwSearch] = Object.values(windowSearches);
-      expect(Object.values(cwSearch.data)[0]?.isFetching).toBe(false);
+  describe('canvas & annotation selection on search results', () => {
+    const multiCanvasResponse = {
+      '@context': [presentation2Context, search1Context],
+      '@id': `${searchUrl}?q=canvas`,
+      '@type': 'sc:AnnotationList',
+      hits: [
+        { after: ' one', annotations: ['anno-1'], before: 'Hit', match: 'canvas' },
+        { after: ' two', annotations: ['anno-2'], before: 'Hit', match: 'canvas' },
+      ],
+      resources: [
+        { '@id': 'anno-1', '@type': 'oa:Annotation', motivation: 'sc:painting', on: 'canvas-1' },
+        { '@id': 'anno-2', '@type': 'oa:Annotation', motivation: 'sc:painting', on: 'canvas-2' },
+      ],
+    };
+
+    it('selects the first search result annotation and fires only one request (#4231)', async () => {
+      let requestCount = 0;
+      server.use(
+        http.get(searchUrl, () => {
+          requestCount += 1;
+          return HttpResponse.json(multiCanvasResponse);
+        }),
+      );
+
+      const { store, windowId } = renderPanel(
+        {},
+        {
+          search: { query: 'canvas' },
+          window: { visibleCanvases: ['canvas-1'] },
+        },
+      );
+
+      await waitFor(() => {
+        expect(getSelectedAnnotationId(store.getState(), { windowId })).toBe('anno-1');
+      });
+      expect(requestCount).toBe(1);
+    });
+
+    it('prefers a hit on the currently visible canvas instead of jumping to the first hit (#4226)', async () => {
+      server.use(http.get(searchUrl, () => HttpResponse.json(multiCanvasResponse)));
+
+      const { store, windowId } = renderPanel(
+        {},
+        {
+          search: { query: 'canvas' },
+          window: { visibleCanvases: ['canvas-2'] },
+        },
+      );
+
+      await waitFor(() => {
+        expect(getSelectedAnnotationId(store.getState(), { windowId })).toBe('anno-2');
+      });
+    });
+
+    it('does nothing if a search annotation is already selected', async () => {
+      server.use(http.get(searchUrl, () => HttpResponse.json(multiCanvasResponse)));
+
+      const { store, windowId } = renderPanel(
+        {},
+        {
+          search: {
+            query: 'canvas',
+            selectedContentSearchAnnotationIds: ['anno-2'],
+          },
+          window: { visibleCanvases: ['canvas-1'] },
+        },
+      );
+
+      await screen.findAllByRole('listitem');
+      expect(getSelectedAnnotationId(store.getState(), { windowId })).toBeUndefined();
+    });
+
+    it('does nothing if switchCanvasOnSearch is disabled', async () => {
+      server.use(http.get(searchUrl, () => HttpResponse.json(multiCanvasResponse)));
+
+      const { store, windowId } = renderPanel(
+        {},
+        {
+          search: { query: 'canvas' },
+          window: {
+            switchCanvasOnSearch: false,
+            visibleCanvases: ['canvas-1'],
+          },
+        },
+      );
+
+      await screen.findAllByRole('listitem');
+      expect(getSelectedAnnotationId(store.getState(), { windowId })).toBeUndefined();
     });
   });
 });
