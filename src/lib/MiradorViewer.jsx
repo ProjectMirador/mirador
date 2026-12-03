@@ -13,6 +13,7 @@ class MiradorViewer {
   constructor(config, viewerConfig = {}) {
     this.plugins = filterValidPlugins(viewerConfig.plugins || []);
     this.config = config;
+    this.ownsStore = !viewerConfig.store;
     this.store = viewerConfig.store || createPluggableStore(this.config, this.plugins);
 
     if (config.id) this.renderInto(document.getElementById(config.id));
@@ -44,9 +45,14 @@ class MiradorViewer {
    * Cleanup method to unmount Mirador from the dom
    */
   unmount() {
-    if (!this.root) return;
+    if (this.root) {
+      this.root.unmount();
+      this.root = undefined;
+    }
 
-    this.root.unmount();
+    if (this.ownsStore) {
+      this.store.close?.();
+    }
   }
 }
 

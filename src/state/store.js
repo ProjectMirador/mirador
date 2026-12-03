@@ -47,7 +47,9 @@ function createStore(pluginReducers, pluginSagas = [], otherStoreOptions) {
   });
 
   // then run the saga
-  sagaMiddleware.run(getRootSaga(pluginSagas));
+  const sagaTask = sagaMiddleware.run(getRootSaga(pluginSagas));
+  // cleanup
+  store.close = () => sagaTask.cancel();
 
   return store;
 }
