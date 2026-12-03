@@ -2,7 +2,7 @@ import { act, render, screen } from '@tests/utils/test-utils';
 import MiradorViewer from '@src/lib/MiradorViewer';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../mocks/server';
-import manifestFixture from '../../fixtures/version-2/001.json';
+import createStore from '@src/state/store';
 
 /** */
 const DummyPlugin = () => <div data-testid="plugin">Plugin</div>;
@@ -193,6 +193,40 @@ describe('MiradorViewer', () => {
         instance.unmount();
       });
       expect(container).toBeEmptyDOMElement();
+    });
+    it('closes owned store on unmount (#3785)', async () => {
+      const instance = new MiradorViewer({});
+      const closeSpy = vi.spyOn(instance.store, 'close');
+
+      act(() => {
+        instance.renderInto(container);
+      });
+      await screen.findByTestId('mock-workspace-area');
+
+      act(() => {
+        instance.unmount();
+      });
+
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not close an externally provided store on unmount (#3785)', async () => {
+      const externalStore = createStore();
+      const closeSpy = vi.spyOn(externalStore, 'close');
+
+      const instance = new MiradorViewer({}, { store: externalStore });
+
+      act(() => {
+        instance.renderInto(container);
+      });
+      await screen.findByTestId('mock-workspace-area');
+
+      act(() => {
+        instance.unmount();
+      });
+
+      expect(closeSpy).not.toHaveBeenCalled();
+      externalStore.close();
     });
   });
 });
