@@ -11,7 +11,18 @@ describe('buildManifest', () => {
       sequences: [
         {
           '@type': 'sc:Sequence',
-          canvases: [{ '@id': 'canvas-1', '@type': 'sc:Canvas', label: 'Canvas 1' }],
+          canvases: [
+            {
+              '@id': 'canvas-1',
+              '@type': 'sc:Canvas',
+              label: 'Canvas 1',
+              images: [
+                {
+                  id: 'canvas-1/image',
+                },
+              ],
+            },
+          ],
         },
       ],
     });
@@ -21,7 +32,34 @@ describe('buildManifest', () => {
     expect(buildManifestV3()).toEqual({
       '@context': ['http:', '', 'iiif.io', 'api', 'presentation', '3', 'context.json'].join('/'),
       id: ['http:', '', 'example.com', 'manifest'].join('/'),
-      items: [{ id: 'canvas-1', label: { en: ['Canvas 1'] }, type: 'Canvas' }],
+      items: [
+        {
+          id: 'canvas-1',
+          label: { en: ['Canvas 1'] },
+          type: 'Canvas',
+          items: [
+            {
+              id: 'canvas-1/page',
+              items: [
+                {
+                  body: [
+                    {
+                      format: 'image/png',
+                      id: 'canvas-1/image',
+                      type: 'Image',
+                    },
+                  ],
+                  id: 'canvas-1/anno',
+                  motivation: 'painting',
+                  target: 'canvas-1/image',
+                  type: 'Annotation',
+                },
+              ],
+              type: 'AnnotationPage',
+            },
+          ],
+        },
+      ],
       label: { en: ['Test Manifest'] },
       type: 'Manifest',
       requiredStatement: {
@@ -39,7 +77,34 @@ describe('buildManifest', () => {
     expect(buildManifestV4()).toEqual({
       '@context': ['http:', '', 'iiif.io', 'api', 'presentation', '4', 'context.json'].join('/'),
       id: ['http:', '', 'example.com', 'manifest'].join('/'),
-      items: [{ id: 'canvas-1', label: { en: ['Canvas 1'] }, type: 'Canvas' }],
+      items: [
+        {
+          id: 'canvas-1',
+          label: { en: ['Canvas 1'] },
+          type: 'Canvas',
+          items: [
+            {
+              id: 'canvas-1/page',
+              items: [
+                {
+                  body: [
+                    {
+                      format: 'image/png',
+                      id: 'canvas-1/image',
+                      type: 'Image',
+                    },
+                  ],
+                  id: 'canvas-1/anno',
+                  motivation: 'painting',
+                  target: 'canvas-1/image',
+                  type: 'Annotation',
+                },
+              ],
+              type: 'AnnotationPage',
+            },
+          ],
+        },
+      ],
       label: { en: ['Test Manifest'] },
       type: 'Manifest',
     });
