@@ -124,7 +124,7 @@
     "searchNextResult": "Resultado siguiente",
     "searchNoResults": "No se han encontrado resultados",
     "searchPreviousResult": "Resultado anterior",
-    "searchResultsRemaining": "{{numLeft}} restantes",
+    "searchResultsRemaining": "Restantes: {{numLeft}}",
     "searchSubmitAria": "Buscar en el documento",
     "searchTitle": "Buscar",
     "selectWorkspaceMenu": "Seleccionar tipo de espacio de trabajo",
