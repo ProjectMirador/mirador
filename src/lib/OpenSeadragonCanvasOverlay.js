@@ -28,7 +28,7 @@ export default class OpenSeadragonCanvasOverlay {
 
   /** */
   get canvas() {
-    return this.canvasDiv.firstElementChild;
+    return this.canvasDiv?.firstElementChild ?? null;
   }
 
   /** */
@@ -38,7 +38,7 @@ export default class OpenSeadragonCanvasOverlay {
 
   /** */
   get context2d() {
-    return this.canvas.getContext('2d');
+    return this.canvas?.getContext('2d') ?? null;
   }
 
   /** */
@@ -52,6 +52,7 @@ export default class OpenSeadragonCanvasOverlay {
    * resize - resizes the added Canvas overlay.
    */
   resize() {
+    if (!this.canvasDiv || !this.canvas) return;
     if (this.containerWidth !== this.viewer.container.clientWidth) {
       this.containerWidth = this.viewer.container.clientWidth;
       this.canvasDiv.setAttribute('width', this.containerWidth);
