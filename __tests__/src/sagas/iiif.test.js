@@ -1,12 +1,6 @@
 import { select } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
-import {
-  fetchAnnotation,
-  fetchManifest,
-  fetchSearchResponse,
-  fetchInfoResponse,
-  fetchResourceManifest,
-} from '@src/state/sagas/iiif';
+import { fetchAnnotation, fetchManifest, fetchInfoResponse, fetchResourceManifest } from '@src/state/sagas/iiif';
 import { getConfig, getManifests, selectInfoResponse, getAccessTokens, getRequestsConfig } from '@src/state/selectors';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../mocks/server';
@@ -365,41 +359,6 @@ describe('IIIF sagas', () => {
           type: 'mirador/RECEIVE_INFO_RESPONSE',
         })
         .run();
-    });
-  });
-
-  describe('fetchSearchResponse', () => {
-    it('fetches a IIIF search', () => {
-      server.use(http.get(searchId, () => HttpResponse.json({ data: '12345' }), { once: true }));
-
-      const action = {
-        companionWindowId: 'companionWindowId',
-        query: 'q',
-        searchId,
-        windowId: 'windowId',
-      };
-
-      return expectSaga(fetchSearchResponse, action)
-        .put({
-          companionWindowId: 'companionWindowId',
-          searchId,
-          searchJson: { data: '12345' },
-          type: 'mirador/RECEIVE_SEARCH',
-          windowId: 'windowId',
-        })
-        .run();
-    });
-
-    it('handles failures', () => {
-      server.use(http.get(searchId, () => HttpResponse.html('<h1>Not Json</h1>'), { once: true }));
-      const action = {
-        companionWindowId: 'companionWindowId',
-        query: 'q',
-        searchId,
-        windowId: 'windowId',
-      };
-
-      return expectSaga(fetchSearchResponse, action).put.actionType('mirador/RECEIVE_SEARCH_FAILURE').run();
     });
   });
 

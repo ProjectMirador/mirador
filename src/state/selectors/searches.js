@@ -1,21 +1,18 @@
 import { createSelector } from 'reselect';
-import { PropertyValue } from 'manifesto.js';
 import AnnotationList from '../../lib/AnnotationList';
-import { getCanvas, getCanvases } from './canvases';
+import { iiifContentSearchApiSlice } from '../api/iiifContentSearchApiSlice';
+import { getCanvases } from './canvases';
 import { getWindow } from './getters';
-import { getManifestLocale } from './manifests';
+import { getManifestSearchService } from './manifests';
 import { miradorSlice, EMPTY_ARRAY, EMPTY_OBJECT } from './utils';
 
 /**
- *  Get searches from state.
+ * Get searches from state.
  */
 const getSearches = (state) => miradorSlice(state).searches;
 
 /**
- * Returns the search result for a specific window.
- * @param {object} state
- * @param {string} windowId
- * @returns {object}
+ * Returns the search state for a specific window.
  */
 export const getSearchForWindow = createSelector([(state, { windowId }) => windowId, getSearches], (windowId, searches) => {
   if (!windowId || !searches) return EMPTY_OBJECT;
@@ -24,10 +21,7 @@ export const getSearchForWindow = createSelector([(state, { windowId }) => windo
 });
 
 /**
- * Returns the search result for a specific companion window.
- * @param {object} state
- * @param {string} companionWindowId
- * @returns {object|undefined}
+ * Returns the search state for a specific companion window.
  */
 const getSearchForCompanionWindow = createSelector(
   [getSearchForWindow, (state, { companionWindowId }) => companionWindowId],
@@ -38,120 +32,59 @@ const getSearchForCompanionWindow = createSelector(
 );
 
 /**
- * Returns an array of search responses for a specific companion window.
- * @param {object} state
- * @returns {Array}
- */
-const getSearchResponsesForCompanionWindow = createSelector([getSearchForCompanionWindow], (results) => {
-  if (!results) return EMPTY_ARRAY;
-  return Object.values(results.data);
-});
-
-/**
  * Returns the search query for a specific companion window.
- * @param {object} state
- * @param {string} windowId
- * @returns {string|undefined}
  */
 export const getSearchQuery = createSelector([getSearchForCompanionWindow], (results) => results && results.query);
 
 /**
- * Returns if search response for a companion window is fetching.
- * @param {object} state
- * @returns {boolean}
+ * Returns ids of selected content search annotations.
  */
-export const getSearchIsFetching = createSelector([getSearchResponsesForCompanionWindow], (results) =>
-  results.some((result) => result.isFetching),
+export const getSelectedContentSearchAnnotationIds = createSelector(
+  [getWindow, getSearchForCompanionWindow],
+  (_window, search) => (search && search.selectedContentSearchAnnotationIds) || EMPTY_ARRAY,
+);
+
+const getSearchQueriesForWindow = createSelector([getSearchForWindow], (results) =>
+  results
+    ? Object.values(results)
+        .map((r) => r.query)
+        .filter(Boolean)
+    : EMPTY_ARRAY,
 );
 
 /**
- * Returns the total number of search results for a companion window.
- * @param {object} state
- * @param {string} windowId
- * @returns {number|undefined}
+ * Returns search annotations across all active searches for a window
+ * (consumed by AnnotationsOverlay and GalleryViewThumbnail).
  */
-export const getSearchNumTotal = createSelector([getSearchForCompanionWindow], (results) => {
-  if (!results || !results.data) return undefined;
+export const getSearchAnnotationsForWindow = createSelector(
+  [getSearchQueriesForWindow, getManifestSearchService, (state) => state],
+  (queries, searchService, state) => {
+    if (!searchService?.id || queries.length === 0) return EMPTY_ARRAY;
 
-  const resultWithWithin = Object.values(results.data).find((result) => !result.isFetching && result.json && result.json.within);
-  return resultWithWithin?.json?.within?.total;
-});
+    return queries
+      .map((query) => {
+        const data = iiifContentSearchApiSlice.endpoints.getIiifContentSearch.select({
+          endpoint: searchService.id,
+          query,
+        })(state)?.data;
 
-/**
- * Returns the Id of the next search.
- * @param {object} state
- * @param {string} windowId
- * @returns {number|undefined}
- */
-export const getNextSearchId = createSelector([getSearchForCompanionWindow], (results) => {
-  if (!results || !results.data) return undefined;
+        const pages = data?.pages || [];
+        const lists = pages.filter((page) => page?.resources).map((page) => new AnnotationList(page));
 
-  const resultWithAnUnresolvedNext = Object.values(results.data).find(
-    (result) => !result.isFetching && result.json && result.json.next && !results.data[result.json.next],
-  );
-
-  return resultWithAnUnresolvedNext && resultWithAnUnresolvedNext.json && resultWithAnUnresolvedNext.json.next;
-});
-
-const getSearchHitsForCompanionWindow = createSelector([getSearchResponsesForCompanionWindow], (results) =>
-  results.flatMap((result) => {
-    if (!result || !result.json || result.isFetching || !result.json.hits) return EMPTY_ARRAY;
-
-    return result.json.hits;
-  }),
-);
-
-export const getSearchAnnotationsForCompanionWindow = createSelector(
-  [getSearchResponsesForCompanionWindow],
-  (results) => results && searchResultsToAnnotation(results),
-);
-
-/**
- * Returns sorted search hits based on canvas order.
- * @param {object} state
- * @param {string} manifestId
- * @returns {Array}
- */
-export const getSortedSearchHitsForCompanionWindow = createSelector(
-  [getSearchHitsForCompanionWindow, getCanvases, getSearchAnnotationsForCompanionWindow],
-  (searchHits, canvases, annotation) => {
-    if (!canvases || canvases.length === 0) return EMPTY_ARRAY;
-    if (!searchHits || searchHits.length === 0) return EMPTY_ARRAY;
-    const canvasIds = canvases.map((canvas) => canvas.id);
-
-    return [].concat(searchHits).sort((a, b) => {
-      const hitA = annotation.resources.find((r) => r.id === a.annotations[0]);
-      const hitB = annotation.resources.find((r) => r.id === b.annotations[0]);
-      return canvasIds.indexOf(hitA.targetId) - canvasIds.indexOf(hitB.targetId);
-    });
+        return {
+          id: lists[0]?.id,
+          resources: lists.flatMap((list) => list.resources),
+        };
+      })
+      .filter((a) => a.resources.length > 0);
   },
 );
 
-/** convert search results to an annotation */
-const searchResultsToAnnotation = (results) => {
-  const annotations = results
-    .map((result) => {
-      if (!result || !result.json || result.isFetching || !result.json.resources) return undefined;
-      const anno = new AnnotationList(result.json);
-      return {
-        id: anno.id,
-        resources: anno.resources,
-      };
-    })
-    .filter(Boolean);
-
-  return {
-    id: (annotations.find((a) => a.id) || {}).id,
-    resources: annotations.flatMap((a) => a.resources),
-  };
-};
-
 /**
  * Sorts search annotations based on canvas order.
- * @returns {Array}
  */
 export function sortSearchAnnotationsByCanvasOrder(searchAnnotations, canvases) {
-  if (!searchAnnotations || !searchAnnotations.resources || searchAnnotations.length === 0) return EMPTY_ARRAY;
+  if (!searchAnnotations || !searchAnnotations.resources || searchAnnotations.resources.length === 0) return EMPTY_ARRAY;
   if (!canvases || canvases.length === 0) return EMPTY_ARRAY;
   const canvasIds = canvases.map((canvas) => canvas.id);
 
@@ -159,67 +92,6 @@ export function sortSearchAnnotationsByCanvasOrder(searchAnnotations, canvases) 
     .concat(searchAnnotations.resources)
     .sort((annoA, annoB) => canvasIds.indexOf(annoA.targetId) - canvasIds.indexOf(annoB.targetId));
 }
-
-/**
- * Returns sorted search annotations for companion window.
- * @param {object} state
- * @param {string} companionWindowId
- * @returns {Array}
- */
-export const getSortedSearchAnnotationsForCompanionWindow = createSelector(
-  [getSearchAnnotationsForCompanionWindow, getCanvases],
-  (searchAnnotations, canvases) => sortSearchAnnotationsByCanvasOrder(searchAnnotations, canvases),
-);
-
-/**
- * Returns sorted search annotations for window.
- * @param {object} state
- * @param {string} windowId
- * @returns {Array}
- */
-export const getSearchAnnotationsForWindow = createSelector([getSearchForWindow], (results) => {
-  if (!results) return EMPTY_ARRAY;
-  const data = Object.values(results).map((r) => Object.values(r.data));
-
-  return data.map((d) => searchResultsToAnnotation(d)).filter((a) => a.resources.length > 0);
-});
-
-/**
- * Returns ids of selected content search annotations.
- * @param {object} state
- * @param {string} windowId
- * @returns {Array}
- */
-export const getSelectedContentSearchAnnotationIds = createSelector(
-  [getWindow, getSearchForCompanionWindow],
-  (window, search) => (search && search.selectedContentSearchAnnotationIds) || [],
-);
-
-/**
- * Returns resource annotations for search hit.
- * @param {object} state
- * @param {string} windowId
- * @returns {Array}
- */
-export const getResourceAnnotationForSearchHit = createSelector(
-  [getSearchAnnotationsForCompanionWindow, (state, { annotationUri }) => annotationUri],
-  (annotation, annotationUri) => annotation.resources.find((r) => r.id === annotationUri),
-);
-
-/**
- * Returns annotation label.
- * @param {object} state
- * @param {string} windowId
- * @returns {Array}
- */
-export const getResourceAnnotationLabel = createSelector(
-  [getResourceAnnotationForSearchHit, getManifestLocale],
-  (resourceAnnotation, locale) => {
-    if (!(resourceAnnotation && resourceAnnotation.resource && resourceAnnotation.resource.label)) return EMPTY_ARRAY;
-
-    return PropertyValue.parse(resourceAnnotation.resource.label).getValues(locale);
-  },
-);
 
 const getAnnotationById = createSelector(
   [getSearchAnnotationsForWindow, (state, { annotationId }) => annotationId],
@@ -230,12 +102,33 @@ const getAnnotationById = createSelector(
 );
 
 /**
- * Returns annotation label.
- * @param {object} state
- * @param {string} windowId
- * @returns {Array}
+ * Returns the canvas targeted by a search annotation.
  */
 export const getCanvasForAnnotation = createSelector([getAnnotationById, getCanvases], (annotation, canvases) => {
   if (!annotation || !canvases) return undefined;
   return canvases.find((canvas) => canvas.id === annotation.targetId);
 });
+
+/**
+ * Returns search annotations for a specific companion window
+ * (used when syncing selected search hits on canvas navigation).
+ */
+export const getSearchAnnotationsForCompanionWindow = createSelector(
+  [getSearchQuery, getManifestSearchService, (state) => state],
+  (query, searchService, state) => {
+    if (!searchService?.id || !query) return { id: undefined, resources: EMPTY_ARRAY };
+
+    const data = iiifContentSearchApiSlice.endpoints.getIiifContentSearch.select({
+      endpoint: searchService.id,
+      query,
+    })(state)?.data;
+
+    const pages = data?.pages || [];
+    const lists = pages.filter((page) => page?.resources).map((page) => new AnnotationList(page));
+
+    return {
+      id: lists[0]?.id,
+      resources: lists.flatMap((list) => list.resources),
+    };
+  },
+);
