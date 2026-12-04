@@ -1,7 +1,6 @@
 {
   "translation": {
     "aboutThisItem": "Sobre esse item",
-    "addedFromUrl": "(Adicionado por URL)",
     "addManifestUrl": "Localização do manifesto",
     "addManifestUrlHelp": "URL do manifesto IIIF",
     "addResource": "Adicionar conteúdo",
@@ -44,7 +43,6 @@
     "expandSection": "Expandir seção \"{{section}}\"",
     "expandSidePanel": "Expandir barra lateral",
     "fetchManifest": "Adicionar",
-    "fullScreen": "Tela cheia",
     "gallery": "Galeria",
     "hideZoomControls": "Ocultar controles de zoom",
     "highlightAllAnnotations": "Exibir todas",
@@ -85,7 +83,6 @@
     "openInCompanionWindow": "Abrir em janela separada",
     "openWindows": "Janelas abertas",
     "pagination": "{{current}} de {{total}}",
-    "position": "Posição",
     "previewWindowTitle": "{{title}}",
     "previousCanvas": "Item anterior",
     "related": "Relacionado",
@@ -106,7 +103,6 @@
     "single": "Individual",
     "startHere": "Comece aqui",
     "suggestSearch": "Procurar neste documento por \"{{ query }}\"",
-    "theme": "Tema",
     "thumbnailList": "Lista de thumbnails",
     "thumbnailNavigation": "Thumbnails",
     "thumbnails": "Thumbnails",
