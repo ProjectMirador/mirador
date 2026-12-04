@@ -380,7 +380,7 @@ describe('getManifestMetadata', () => {
 
   it('returns an empty array if there is no metadata', () => {
     const iiifResource = new MiradorManifest(manifestFixture019);
-    const received = getDestructuredMetadata(iiifResource);
+    const received = getDestructuredMetadata(iiifResource.json);
 
     expect(received).toEqual([]);
   });

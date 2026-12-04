@@ -8,9 +8,8 @@ import { getSequenceTreeStructure } from './sequences';
 
 /** */
 function rangeContainsCanvasId(range, canvasId) {
-  if (!range?.__jsonld?.items) return false;
-  // We'd prefer to use manifesto helpers, but getCanvasIds doesn't handle SpecificResource at all...
-  const canvasIds = range.__jsonld.items
+  if (!range?.items) return false;
+  const canvasIds = range.items
     .map((item) => {
       if (item.type === 'Canvas') return item.id;
       if (item.type === 'SpecificResource' && item.source.type === 'Canvas') return item.source.id;
@@ -28,21 +27,18 @@ function rangeContainsCanvasId(range, canvasId) {
 /** */
 function getVisibleNodeIdsInSubTree(node, canvasIds, parentIds = []) {
   const result = [];
-  const nodeContainsVisibleCanvas = canvasIds.some((canvasId) => rangeContainsCanvasId(node.data, canvasId));
-  const subTreeVisibleNodeIds = (node.nodes ?? []).flatMap((child) =>
-    getVisibleNodeIdsInSubTree(child, canvasIds, [...parentIds, node.data.id || node.id]),
+  const nodeContainsVisibleCanvas = canvasIds.some((canvasId) => rangeContainsCanvasId(node, canvasId));
+  const subTreeVisibleNodeIds = (node.items ?? []).flatMap((child) =>
+    getVisibleNodeIdsInSubTree(child, canvasIds, [...parentIds,  node.id]),
   );
-
-  // ignore placeholder root notes from IIIF v3 structures
-  if (!node.data.id && node.id === '0' && node.label === 'root') return subTreeVisibleNodeIds;
 
   result.push(...subTreeVisibleNodeIds);
   if (nodeContainsVisibleCanvas || subTreeVisibleNodeIds.length > 0) {
     result.push({
       containsVisibleCanvas: nodeContainsVisibleCanvas,
       descendantsContainVisibleCanvas: subTreeVisibleNodeIds.length > 0,
-      id: node.data.id || node.id,
-      leaf: node.nodes.length === 0,
+      id: node.id,
+      leaf: (node.items ?? []).length === 0,
       parentIds: parentIds,
     });
   }

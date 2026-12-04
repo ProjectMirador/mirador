@@ -145,10 +145,9 @@ export const getPreviousCanvasGrouping = createSelector([getCanvasGroupings, get
  * @param {string} props.manifestId
  * @returns {string|number}
  */
-export const getCanvasLabel = createSelector(
-  [getCanvas, getManifestLocale],
-  (canvas, locale) => canvas && (canvas.getLabel().length > 0 ? canvas.getLabel().getValue(locale) : String(canvas.index + 1)),
-);
+export const getCanvasLabel = createSelector([getCanvas, getManifestLocale], (canvas, locale) => {
+  return canvas && (canvas.getLabel().length > 0 ? canvas.getLabel().getValue(locale) : String(canvas.index + 1));
+});
 
 /**
  * Return canvas metadata in a label / value structure

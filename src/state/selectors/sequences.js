@@ -12,23 +12,13 @@ import { getWindow } from './getters';
  * @returns {Array}
  */
 export const getSequences = createSelector([getManifestoInstance], (manifest) => {
-  if (!manifest || !manifest.getTopRanges) return null;
+  if (!manifest) return [];
 
-  const topRangesOrRoot = manifest.getTopRanges();
-  let v3RangeSequences = [];
-
-  if (topRangesOrRoot.length === 1) {
-    v3RangeSequences = topRangesOrRoot[0].getRanges().filter((r) => r.getBehavior() === 'sequence');
-  }
+  const v3RangeSequences = manifest.json.structures?.filter((r) => r.behavior?.includes('sequence')) ?? [];
 
   if (v3RangeSequences.length > 0) return v3RangeSequences.map((s) => new MiradorRangeSequence(s, manifest));
 
-  const sequences = [].concat(
-    // v3: items
-    manifest.getSequences(),
-  );
-
-  return sequences.map((s) => new MiradorRangeSequence(s, manifest));
+  return [new MiradorRangeSequence(manifest.json, manifest)];
 });
 
 /**
@@ -59,10 +49,9 @@ export const getSequence = createSelector(
  * @param {string} windowId
  * @returns {number}
  */
-export const getCanvasIndex = createSelector(
-  [getWindow, getSequence],
-  (window, sequence) => ((sequence && window && window.canvasId && sequence.getCanvasById(window.canvasId)) || {}).index || 0,
-);
+export const getCanvasIndex = createSelector([getWindow, getSequence], (window, sequence) => {
+  return (sequence && window && window.canvasId && sequence.getCanvases().findIndex((c) => c.id === window.canvasId)) || 0;
+});
 
 /**
  * Returns the viewing hint for the first sequence in the manifest or the manifest.
@@ -73,9 +62,6 @@ export const getCanvasIndex = createSelector(
  * @returns {number}
  */
 export const getSequenceViewingHint = createSelector([getSequence, getManifestoInstance], (sequence, manifest) => {
-  if (!manifest) return null;
-  const viewingHint = (sequence && sequence.getViewingHint()) || manifest.getViewingHint();
-  if (viewingHint) return viewingHint;
   return null;
 });
 
@@ -90,7 +76,7 @@ export const getSequenceViewingDirection = createSelector(
     const viewingDirection =
       (window && window.viewingDirection) ||
       (sequence && sequence.getViewingDirection()) ||
-      (manifest && manifest.getViewingDirection());
+      (manifest && manifest.json.viewingDirection);
     if (viewingDirection) return viewingDirection;
     return null;
   },
@@ -113,7 +99,7 @@ export const getSequenceBehaviors = createSelector([getSequence, getManifestoIns
     return [sequenceBehaviors];
   }
 
-  const behaviors = manifest.getProperty('behavior');
+  const behaviors = manifest.json.behavior;
 
   if (!behaviors) return [];
   if (Array.isArray(behaviors)) return behaviors;
@@ -128,9 +114,13 @@ export const getSequenceBehaviors = createSelector([getSequence, getManifestoIns
  * @returns {object}
  */
 export const getSequenceTreeStructure = createSelector([getSequence, getManifestoInstance], (sequence, manifest) => {
-  if (sequence?.isRange()) return sequence.getTree();
+  if (sequence?.isRange()) return sequence.resource;
 
-  return manifest?.getDefaultTree();
+  if (manifest?.json?.structures?.length) {
+    return manifest.json.structures[0];
+  }
+
+  return manifest?.json;
 });
 
 /**
@@ -158,6 +148,7 @@ function relabelTreeNode(node, locale) {
  * @param {string} props.windowId
  * @returns {object}
  */
-export const getLocalizedSequenceTreeStructure = createSelector([getSequenceTreeStructure, getManifestLocale], (tree, locale) =>
-  relabelTreeNode(tree, locale),
+export const getLocalizedSequenceTreeStructure = createSelector(
+  [getSequenceTreeStructure, getManifestLocale],
+  (tree, locale) => tree,
 );

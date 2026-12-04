@@ -19,23 +19,12 @@ class RangeTraverser {
     ];
   }
 
-  getRange(id) {
-    return this.manifest.getRangeById(id).__jsonld;
-  }
-
   isRange(item) {
-    return (
-      item['@type'] === 'sc:Range' ||
-      item['@type'] === 'Range' ||
-      item.type === 'Range' ||
-      item.canvases ||
-      item.ranges ||
-      item.members
-    );
+    return item.type === 'Range';
   }
 
   isCanvas(item) {
-    return item['@type'] === 'sc:Canvas' || item['@type'] === 'Canvas' || item.type === 'Canvas';
+    return item.type === 'Canvas';
   }
 }
 
@@ -52,7 +41,7 @@ class MiradorRangeSequence {
   }
 
   getLabel() {
-    return this.resource.getLabel();
+    return this.resource.label;
   }
 
   // manifesto doesn't handle the IIIF v2 Range members property correctly, and doesn't
@@ -60,34 +49,17 @@ class MiradorRangeSequence {
   getCanvases() {
     if (this.#canvases) return this.#canvases;
 
-    // for sequences:
-    if (this.resource.getCanvases) {
-      this.#canvases = this.resource.getCanvases();
-      return this.#canvases;
-    }
+    const ids = this._getNestedCanvasIds();
 
-    // for ranges, we need to get all nested canvas ids recursively
-    if (this.resource.getCanvasIds) {
-      const ids = this._getNestedCanvasIds();
-
-      const sequence = this.manifest.getSequenceByIndex(0);
-
-      this.#canvases = ids.map((id) => sequence.getCanvasById(id));
-      return this.#canvases;
-    }
-
-    return [];
+    this.#canvases = ids.map((id) => this.manifest.getCanvasById(id));
+    return this.#canvases;
   }
 
   _getNestedCanvasIds() {
-    return new RangeTraverser(this.resource.__jsonld, this.manifest).getRecursiveCanvasIds();
+    return new RangeTraverser(this.resource, this.manifest).getRecursiveCanvasIds();
   }
 
   getCanvasById(canvasId) {
-    if (this.resource.getCanvasById) {
-      return this.resource.getCanvasById(canvasId);
-    }
-
     return this.getCanvases().find((c) => c.id === canvasId);
   }
 
@@ -95,20 +67,16 @@ class MiradorRangeSequence {
     return this.getCanvases()[index];
   }
 
-  getViewingHint() {
-    return this.resource.getViewingHint() || this.manifest.getViewingHint();
-  }
-
   getViewingDirection() {
-    return this.resource.getViewingDirection() || this.manifest.getViewingDirection();
+    return this.resource.viewingDirection || this.manifest.json.viewingDirection;
   }
 
   getProperty(property) {
-    return this.resource.getProperty(property);
+    return this.resource[property];
   }
 
   isRange() {
-    return this.resource.isRange();
+    return this.resource.type === 'Range';
   }
 
   getTree() {

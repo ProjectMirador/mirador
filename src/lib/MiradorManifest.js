@@ -22,9 +22,42 @@ export default class MiradorManifest {
 
     return new Proxy(this, {
       get(target, prop) {
-        return prop in target ? target[prop] : target.manifest[prop];
+        if (prop in target) {
+          return target[prop];
+        }
+        console.log(prop);
+        return target.manifest[prop];
       },
     });
+  }
+
+  // TODO:
+  getThumbnail(...args) {
+    return this.manifest.getThumbnail(...args);
+  }
+
+  isCollection() {
+    return this.json.type === 'Collection';
+  }
+
+  isManifest() {
+    return this.json.type === 'Manifest';
+  }
+
+  getTopRanges() {
+    return this.manifest.getTopRanges();
+  }
+
+  getSequences() {
+    return this.manifest.getSequences();
+  }
+
+  getProperty(name) {
+    return this.manifest.getProperty(name);
+  }
+
+  get id() {
+    return this.json.id;
   }
 
   get manifest() {
@@ -76,5 +109,10 @@ export default class MiradorManifest {
     const canvases = sequence && sequence.getCanvases();
 
     return canvases && canvases[index];
+  }
+
+  getCanvasById(id) {
+    const sequence = this.manifest.getSequences()[0];
+    return sequence && sequence.getCanvasById(id);
   }
 }
