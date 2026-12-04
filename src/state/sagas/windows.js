@@ -20,14 +20,11 @@ import {
   getCompanionWindowIdsForPosition,
   getManifestSearchService,
   getCanvasForAnnotation,
-  getSelectedContentSearchAnnotationIds,
-  getSortedSearchAnnotationsForCompanionWindow,
   getVisibleCanvasIds,
   getWorkspace,
   getElasticLayout,
   getCanvases,
   selectInfoResponses,
-  getWindowConfig,
   getMiradorCanvasWrapper,
 } from '../selectors';
 import { fetchManifests } from './iiif';
@@ -221,28 +218,6 @@ export function* updateVisibleCanvases({ windowId }) {
 }
 
 /** @private */
-export function* setCanvasOfFirstSearchResult({ companionWindowId, windowId }) {
-  const { switchCanvasOnSearch } = yield select(getWindowConfig, { windowId });
-  if (!switchCanvasOnSearch) {
-    return;
-  }
-  const selectedIds = yield select(getSelectedContentSearchAnnotationIds, {
-    companionWindowId,
-    windowId,
-  });
-
-  if (selectedIds.length !== 0) return;
-
-  const annotations = yield select(getSortedSearchAnnotationsForCompanionWindow, {
-    companionWindowId,
-    windowId,
-  });
-  if (!annotations || annotations.length === 0) return;
-
-  yield put(selectAnnotation(windowId, annotations[0].id));
-}
-
-/** @private */
 export function* setCanvasforSelectedAnnotation({ annotationId, windowId }) {
   const canvasIds = yield select(getVisibleCanvasIds, { windowId });
   const canvas = yield select(getCanvasForAnnotation, {
@@ -298,7 +273,6 @@ export default function* windowsSaga() {
     takeEvery(ActionTypes.SET_CANVAS, fetchInfoResponses),
     takeEvery(ActionTypes.UPDATE_COMPANION_WINDOW, fetchCollectionManifests),
     takeEvery(ActionTypes.SET_WINDOW_VIEW_TYPE, updateVisibleCanvases),
-    takeEvery(ActionTypes.RECEIVE_SEARCH, setCanvasOfFirstSearchResult),
     takeEvery(ActionTypes.SELECT_ANNOTATION, setCanvasforSelectedAnnotation),
     takeEvery(ActionTypes.FOCUS_WINDOW, panToFocusedWindow),
   ]);

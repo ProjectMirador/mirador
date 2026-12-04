@@ -8,86 +8,21 @@ export const searchesReducer = (state = {}, action) => {
   const searchStruct = (state[action.windowId] || {})[action.companionWindowId] || {};
   switch (action.type) {
     case ActionTypes.REQUEST_SEARCH:
-      if (searchStruct.query !== action.query) {
-        // new query
-        return {
-          ...state,
-          [action.windowId]: {
-            ...state[action.windowId],
-            [action.companionWindowId]: {
-              ...searchStruct,
-              data: {
-                [action.searchId]: {
-                  isFetching: true,
-                },
-              },
-              query: action.query,
-              selectedContentSearchAnnotationIds: [],
-            },
-          },
-        };
-      }
-
-      // paginating through a query
       return {
         ...state,
         [action.windowId]: {
           ...state[action.windowId],
           [action.companionWindowId]: {
-            ...searchStruct,
-            data: {
-              ...searchStruct.data,
-              [action.searchId]: {
-                isFetching: true,
-              },
-            },
-          },
-        },
-      };
-    case ActionTypes.RECEIVE_SEARCH:
-      return {
-        ...state,
-        [action.windowId]: {
-          ...state[action.windowId],
-          [action.companionWindowId]: {
-            ...searchStruct,
-            data: {
-              ...searchStruct.data,
-              [action.searchId]: {
-                isFetching: false,
-                json: action.searchJson,
-              },
-            },
-          },
-        },
-      };
-    case ActionTypes.RECEIVE_SEARCH_FAILURE:
-      return {
-        ...state,
-        [action.windowId]: {
-          ...state[action.windowId],
-          [action.companionWindowId]: {
-            ...searchStruct,
-            data: {
-              ...searchStruct.data,
-              [action.searchId]: {
-                error: action.error,
-                isFetching: false,
-              },
-            },
+            query: action.query,
+            selectedContentSearchAnnotationIds:
+              searchStruct.query === action.query ? searchStruct.selectedContentSearchAnnotationIds || [] : [],
           },
         },
       };
     case ActionTypes.REMOVE_SEARCH:
       return {
         ...state,
-        [action.windowId]: Object.keys(state[action.windowId]).reduce((object, key) => {
-          if (key !== action.companionWindowId) {
-            // eslint-disable-next-line no-param-reassign
-            object[key] = state[action.windowId][key];
-          }
-          return object;
-        }, {}),
+        [action.windowId]: omit(state[action.windowId], action.companionWindowId),
       };
     case ActionTypes.SET_CONTENT_SEARCH_CURRENT_ANNOTATIONS:
       return {
@@ -106,23 +41,11 @@ export const searchesReducer = (state = {}, action) => {
       return {
         ...state,
         [action.windowId]: Object.keys(state[action.windowId]).reduce((object, key) => {
-          const search = state[action.windowId][key];
-          const searchHasAnnotation =
-            search.data &&
-            Object.values(search.data)
-              .filter((resp) => resp.json && resp.json.resources)
-              .some((resp) => [resp.json.resources].flat().some((r) => r['@id'] === action.annotationId));
-
-          if (searchHasAnnotation) {
-            // eslint-disable-next-line no-param-reassign
-            object[key] = {
-              ...search,
-              selectedContentSearchAnnotationIds: [action.annotationId],
-            };
-          } else {
-            // eslint-disable-next-line no-param-reassign
-            object[key] = search;
-          }
+          // eslint-disable-next-line no-param-reassign
+          object[key] = {
+            ...state[action.windowId][key],
+            selectedContentSearchAnnotationIds: [action.annotationId],
+          };
           return object;
         }, {}),
       };
@@ -135,9 +58,7 @@ export const searchesReducer = (state = {}, action) => {
 
       return {
         ...state,
-        [action.windowId]: {
-          ...omit(state[action.windowId], action.id),
-        },
+        [action.windowId]: omit(state[action.windowId], action.id),
       };
     default:
       return state;

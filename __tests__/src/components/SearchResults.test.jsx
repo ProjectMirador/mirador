@@ -1,6 +1,6 @@
 import { render, screen } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { server } from '@tests/mocks/server';
 import { buildManifestV2, buildManifestV3 } from '@tests/utils/build-manifest';
 import { buildMiradorState } from '@tests/utils/build-state';
@@ -8,6 +8,7 @@ import SearchResults from '@src/containers/SearchResults';
 
 const presentationContext = 'http://iiif.io/api/presentation/2/context.json';
 const searchContext = 'http://iiif.io/api/search/1/context.json';
+const searchProfile = 'http://iiif.io/api/search/1/search';
 const defaultSearchUrl = 'http://example.com/contentsearch';
 const nextSearchUrl = `${defaultSearchUrl}?page=2`;
 
@@ -26,8 +27,11 @@ const defaultResource = {
 };
 
 describe.each([
-  ['Presentation 2', buildManifestV2()],
-  ['Presentation 3', buildManifestV3()],
+  [
+    'Presentation 2',
+    buildManifestV2({ service: [{ '@context': searchContext, '@id': defaultSearchUrl, profile: searchProfile }] }),
+  ],
+  ['Presentation 3', buildManifestV3({ service: [{ id: defaultSearchUrl, profile: searchProfile, type: 'SearchService1' }] })],
 ])('SearchResults (%s)', (_label, manifest) => {
   const renderResults = ({
     hits = [defaultHit],
@@ -36,19 +40,20 @@ describe.each([
     query = 'query',
     resources = [defaultResource],
   } = {}) => {
-    const searchState = query
-      ? {
-          [defaultSearchUrl]: {
-            id: defaultSearchUrl,
-            isFetching,
-            json: {
-              hits,
-              resources,
-              ...(next && { next }),
-            },
-          },
-        }
-      : {};
+    if (query) {
+      server.use(
+        http.get(defaultSearchUrl, async () => {
+          if (isFetching) {
+            await delay('infinite');
+          }
+          return HttpResponse.json({
+            hits,
+            resources,
+            ...(next && { next }),
+          });
+        }),
+      );
+    }
 
     const preloadedState = buildMiradorState({
       windows: [
@@ -56,10 +61,7 @@ describe.each([
           companionWindows: [
             {
               content: 'search',
-              data: {
-                data: searchState,
-                query,
-              },
+              data: { query },
             },
           ],
           manifest,
@@ -75,16 +77,16 @@ describe.each([
     });
   };
 
-  it('renders a SearchHit for each hit', () => {
+  it('renders a SearchHit for each hit', async () => {
     renderResults();
-    expect(screen.getByRole('button', { name: /Light up the moose/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Light up the moose/ })).toBeInTheDocument();
   });
 
   it('can focus on a single item', async () => {
     const user = userEvent.setup();
     renderResults();
 
-    await user.click(screen.getByRole('button', { name: 'more...' }));
+    await user.click(await screen.findByRole('button', { name: 'more...' }));
     expect(screen.getByRole('listitem')).toHaveTextContent(/start the chainsaw/);
 
     expect(screen.queryByRole('button', { name: 'more...' })).not.toBeInTheDocument();
@@ -94,7 +96,7 @@ describe.each([
   });
 
   describe('annotation-only search results', () => {
-    it('renders a SearchHit for each annotation', () => {
+    it('renders a SearchHit for each annotation', async () => {
       renderResults({
         hits: [],
         resources: [
@@ -103,14 +105,14 @@ describe.each([
         ],
       });
 
-      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+      expect(await screen.findAllByRole('listitem')).toHaveLength(2);
       expect(screen.getByRole('heading', { level: 4, name: 'The Anno Label' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 4, name: 'Annother Anno Label' })).toBeInTheDocument();
     });
   });
 
   describe('no search results', () => {
-    it('shows no results', () => {
+    it('shows no results', async () => {
       renderResults({
         hits: [],
         isFetching: false,
@@ -118,7 +120,7 @@ describe.each([
         resources: [],
       });
 
-      expect(screen.getByText('No results found')).toHaveClass('MuiTypography-body1');
+      expect(await screen.findByText('No results found')).toHaveClass('MuiTypography-body1');
     });
 
     it('while fetching', () => {
@@ -147,6 +149,10 @@ describe.each([
       const user = userEvent.setup();
       let requestedUrl;
 
+      renderResults({ next: nextSearchUrl });
+
+      await screen.findByRole('button', { name: /More results/ });
+
       server.use(
         http.get(defaultSearchUrl, ({ request }) => {
           requestedUrl = request.url;
@@ -173,8 +179,6 @@ describe.each([
           });
         }),
       );
-
-      renderResults({ next: nextSearchUrl });
 
       await user.click(screen.getByRole('button', { name: /More results/ }));
 

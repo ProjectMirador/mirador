@@ -1,72 +1,51 @@
 import PropTypes from 'prop-types';
+import { useDispatch, useSelector } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeftSharp';
 import ChevronRightIcon from '@mui/icons-material/ChevronRightSharp';
 import Typography from '@mui/material/Typography';
-import { useTranslation } from 'react-i18next';
+import * as actions from '../state/actions';
+import { useContentSearch } from '../state/api/iiifContentSearchApiSlice';
+import { getSelectedContentSearchAnnotationIds, getThemeDirection } from '../state/selectors';
 import MiradorMenuButton from '../containers/MiradorMenuButton';
 
 /**
  * SearchPanelNavigation ~
  */
-export function SearchPanelNavigation({
-  numTotal = undefined,
-  searchHits = [],
-  selectedContentSearchAnnotation,
-  direction,
-  selectAnnotation,
-}) {
+export function SearchPanelNavigation({ companionWindowId, windowId }) {
   const { t } = useTranslation();
-  /** */
-  const nextSearchResult = (currentHitIndex) => {
-    selectAnnotation(searchHits[currentHitIndex + 1].annotations[0]);
-  };
-
-  /** */
-  const previousSearchResult = (currentHitIndex) => {
-    selectAnnotation(searchHits[currentHitIndex - 1].annotations[0]);
-  };
-
-  /** */
-  const hasNextResult = (currentHitIndex) => {
-    if (searchHits.length === 0) return false;
-    if (currentHitIndex < searchHits.length - 1) return true;
-    return false;
-  };
-
-  /** */
-  const hasPreviousResult = (currentHitIndex) => {
-    if (searchHits.length === 0) return false;
-    if (currentHitIndex > 0) return true;
-    return false;
-  };
-
-  const iconStyle = direction === 'rtl' ? { transform: 'rotate(180deg)' } : {};
-
-  const currentHitIndex = searchHits.findIndex((val) => val.annotations.includes(selectedContentSearchAnnotation[0]));
-  let lengthText = searchHits.length;
-  if (searchHits.length < numTotal) {
-    lengthText += '+';
-  }
+  const dispatch = useDispatch();
+  const { numTotal, sortedHits: searchHits } = useContentSearch(windowId, companionWindowId);
+  const direction = useSelector(getThemeDirection);
+  const selectedAnnotations = useSelector((state) =>
+    getSelectedContentSearchAnnotationIds(state, { companionWindowId, windowId }),
+  );
 
   if (searchHits.length === 0) return null;
+
+  const currentHitIndex = searchHits.findIndex((hit) => hit.annotations.includes(selectedAnnotations[0]));
+  const hasPrevious = currentHitIndex > 0;
+  const hasNext = currentHitIndex < searchHits.length - 1;
+  const totalLabel = searchHits.length < numTotal ? `${searchHits.length}+` : searchHits.length;
+  const iconStyle = direction === 'rtl' ? { transform: 'rotate(180deg)' } : undefined;
+
+  const selectHitAt = (index) => {
+    dispatch(actions.selectAnnotation(windowId, searchHits[index].annotations[0]));
+  };
 
   return (
     <Typography variant="body2" align="center">
       <MiradorMenuButton
         aria-label={t('searchPreviousResult')}
-        disabled={!hasPreviousResult(currentHitIndex)}
-        onClick={() => previousSearchResult(currentHitIndex)}
+        disabled={!hasPrevious}
+        onClick={() => selectHitAt(currentHitIndex - 1)}
       >
         <ChevronLeftIcon style={iconStyle} />
       </MiradorMenuButton>
       <span style={{ unicodeBidi: 'plaintext' }} role="status">
-        {t('pagination', { current: currentHitIndex + 1, total: lengthText })}
+        {t('pagination', { current: currentHitIndex + 1, total: totalLabel })}
       </span>
-      <MiradorMenuButton
-        aria-label={t('searchNextResult')}
-        disabled={!hasNextResult(currentHitIndex)}
-        onClick={() => nextSearchResult(currentHitIndex)}
-      >
+      <MiradorMenuButton aria-label={t('searchNextResult')} disabled={!hasNext} onClick={() => selectHitAt(currentHitIndex + 1)}>
         <ChevronRightIcon style={iconStyle} />
       </MiradorMenuButton>
     </Typography>
@@ -74,11 +53,6 @@ export function SearchPanelNavigation({
 }
 
 SearchPanelNavigation.propTypes = {
-  direction: PropTypes.string.isRequired,
-  numTotal: PropTypes.number,
-  searchHits: PropTypes.arrayOf(PropTypes.object),
-  selectAnnotation: PropTypes.func.isRequired,
-  selectedContentSearchAnnotation: PropTypes.arrayOf(PropTypes.string).isRequired,
-  // eslint-disable-next-line react/no-unused-prop-types
+  companionWindowId: PropTypes.string.isRequired,
   windowId: PropTypes.string.isRequired,
 };

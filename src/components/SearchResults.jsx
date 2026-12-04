@@ -8,6 +8,7 @@ import { announce } from '@react-aria/live-announcer';
 import { useTranslation } from 'react-i18next';
 import SearchHit from '../containers/SearchHit';
 import { ScrollTo } from './ScrollTo';
+import { useContentSearch } from '../state/api/iiifContentSearchApiSlice';
 
 /**
  * Return SearchHits for every hit in the response
@@ -56,18 +57,16 @@ function SearchHitsAndAnnotations({
 }
 
 /** */
-export function SearchResults({
-  companionWindowId,
-  containerRef = undefined,
-  isFetching = false,
-  fetchSearch,
-  nextSearch = undefined,
-  query = undefined,
-  searchAnnotations = [],
-  searchHits = [],
-  searchNumTotal = undefined,
-  windowId,
-}) {
+export function SearchResults({ companionWindowId, containerRef = undefined, windowId }) {
+  const {
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    numTotal: searchNumTotal,
+    query,
+    sortedAnnotations: searchAnnotations,
+    sortedHits: searchHits,
+  } = useContentSearch(windowId, companionWindowId);
   const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
 
@@ -109,12 +108,8 @@ export function SearchResults({
           toggleFocus={toggleFocus}
         />
       </List>
-      {nextSearch && (
-        <Button
-          sx={{ width: '100%' }}
-          color="secondary"
-          onClick={() => fetchSearch(windowId, companionWindowId, nextSearch, query)}
-        >
+      {hasNextPage && (
+        <Button sx={{ width: '100%' }} color="secondary" onClick={() => fetchNextPage()}>
           {t('moreResults')}
           <br />
           {`(${t('searchResultsRemaining', { numLeft: searchNumTotal - searchHits.length })})`}
@@ -127,12 +122,5 @@ export function SearchResults({
 SearchResults.propTypes = {
   companionWindowId: PropTypes.string.isRequired,
   containerRef: PropTypes.oneOfType([PropTypes.func, PropTypes.shape({ current: PropTypes.instanceOf(Element) })]),
-  fetchSearch: PropTypes.func.isRequired,
-  isFetching: PropTypes.bool,
-  nextSearch: PropTypes.string,
-  query: PropTypes.string,
-  searchAnnotations: PropTypes.arrayOf(PropTypes.object),
-  searchHits: PropTypes.arrayOf(PropTypes.object),
-  searchNumTotal: PropTypes.number,
   windowId: PropTypes.string.isRequired,
 };

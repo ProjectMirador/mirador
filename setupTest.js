@@ -47,6 +47,13 @@ afterAll(async () => {
   server.close();
 });
 
+// happy-dom tears down window.cancelAnimationFrame on BrowserWindow close before
+// Redux Toolkit's autoBatchEnhancer macrotask finishes flushing after a test file.
+// TODO: see if we can remove this when moving to vitest-browser
+if (!global.cancelAnimationFrame) {
+  global.cancelAnimationFrame = (id) => clearTimeout(id);
+}
+
 /** */
 class Path2D {
   constructor(path) {
