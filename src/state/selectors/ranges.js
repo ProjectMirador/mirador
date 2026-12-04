@@ -23,9 +23,9 @@ function getAllParentIds(node) {
     return [];
   }
   if (node.parentNode.parentNode === undefined) {
-    return [node.parentNode.id];
+    return [node.parentNode.data.id || node.parentNode.id];
   }
-  return [...getAllParentIds(node.parentNode), node.parentNode.id];
+  return [...getAllParentIds(node.parentNode), node.parentNode.data.id || node.parentNode.id];
 }
 
 /** */
@@ -43,7 +43,7 @@ function getVisibleNodeIdsInSubTree(tree, canvasIds) {
       result.push({
         containsVisibleCanvas: nodeContainsVisibleCanvas,
         descendantsContainVisibleCanvas: subTreeVisibleNodeIds.length > 0,
-        id: node.id,
+        id: node.data.id || node.id,
         leaf: node.nodes.length === 0,
         parentIds: getAllParentIds(node),
       });
