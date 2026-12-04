@@ -109,7 +109,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-testing-library": "^7.16.2",
     "glob": "^14.0.6",
-    "globals": "^16.0.0",
+    "globals": "^17.14.0",
     "happy-dom": "^21.0",
     "jsdom": "^30.1.0",
     "msw": "^3.0.4",
