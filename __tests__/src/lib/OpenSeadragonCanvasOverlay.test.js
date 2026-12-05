@@ -133,4 +133,32 @@ describe('OpenSeadragonCanvasOverlay', () => {
       expect(setTransform).toHaveBeenCalledWith(1, 0, 0, 1, 0, 0);
     });
   });
+  describe('when unmounted or detached (#4230)', () => {
+    it('does not throw when canvasDiv ref is null', () => {
+      ref.current = null;
+      const update = vi.fn();
+
+      expect(canvasOverlay.canvas).toBeNull();
+      expect(canvasOverlay.context2d).toBeNull();
+      expect(() => canvasOverlay.resize()).not.toThrow();
+      expect(() => canvasOverlay.clear()).not.toThrow();
+      expect(() => canvasOverlay.canvasUpdate(update)).not.toThrow();
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('does not throw when canvas element is missing', () => {
+      ref.current = {
+        firstElementChild: null,
+        setAttribute: vi.fn(),
+      };
+      const update = vi.fn();
+
+      expect(canvasOverlay.canvas).toBeNull();
+      expect(canvasOverlay.context2d).toBeNull();
+      expect(() => canvasOverlay.resize()).not.toThrow();
+      expect(() => canvasOverlay.clear()).not.toThrow();
+      expect(() => canvasOverlay.canvasUpdate(update)).not.toThrow();
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
 });
