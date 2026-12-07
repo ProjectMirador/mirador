@@ -22,11 +22,9 @@ function getVisibleNodeIdsInSubTree(tree, canvasIds, parentIds = []) {
   return tree.nodes.reduce((nodeIdAcc, node) => {
     const result = [];
     result.push(...nodeIdAcc);
-    const nodeContainsVisibleCanvas = canvasIds.reduce(
-      (acc, canvasId) => acc || rangeContainsCanvasId(node.data, canvasId),
-      false,
-    );
-    const subTreeVisibleNodeIds = node.nodes.length > 0 ? getVisibleNodeIdsInSubTree(node, canvasIds, [...parentIds, node.data.id || node.id]) : [];
+    const nodeContainsVisibleCanvas = canvasIds.some((canvasId) => rangeContainsCanvasId(node.data, canvasId));
+    const subTreeVisibleNodeIds =
+      node.nodes.length > 0 ? getVisibleNodeIdsInSubTree(node, canvasIds, [...parentIds, node.data.id || node.id]) : [];
     result.push(...subTreeVisibleNodeIds);
     if (nodeContainsVisibleCanvas || subTreeVisibleNodeIds.length > 0) {
       result.push({
