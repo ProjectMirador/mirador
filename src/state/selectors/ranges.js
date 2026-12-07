@@ -18,18 +18,7 @@ function rangeContainsCanvasId(range, canvasId) {
 }
 
 /** */
-function getAllParentIds(node) {
-  if (node.parentNode === undefined) {
-    return [];
-  }
-  if (node.parentNode.parentNode === undefined) {
-    return [node.parentNode.data.id || node.parentNode.id];
-  }
-  return [...getAllParentIds(node.parentNode), node.parentNode.data.id || node.parentNode.id];
-}
-
-/** */
-function getVisibleNodeIdsInSubTree(tree, canvasIds) {
+function getVisibleNodeIdsInSubTree(tree, canvasIds, parentIds = []) {
   return tree.nodes.reduce((nodeIdAcc, node) => {
     const result = [];
     result.push(...nodeIdAcc);
@@ -37,7 +26,7 @@ function getVisibleNodeIdsInSubTree(tree, canvasIds) {
       (acc, canvasId) => acc || rangeContainsCanvasId(node.data, canvasId),
       false,
     );
-    const subTreeVisibleNodeIds = node.nodes.length > 0 ? getVisibleNodeIdsInSubTree(node, canvasIds) : [];
+    const subTreeVisibleNodeIds = node.nodes.length > 0 ? getVisibleNodeIdsInSubTree(node, canvasIds, [...parentIds, node.data.id || node.id]) : [];
     result.push(...subTreeVisibleNodeIds);
     if (nodeContainsVisibleCanvas || subTreeVisibleNodeIds.length > 0) {
       result.push({
@@ -45,7 +34,7 @@ function getVisibleNodeIdsInSubTree(tree, canvasIds) {
         descendantsContainVisibleCanvas: subTreeVisibleNodeIds.length > 0,
         id: node.data.id || node.id,
         leaf: node.nodes.length === 0,
-        parentIds: getAllParentIds(node),
+        parentIds: parentIds,
       });
     }
     return result;
@@ -55,7 +44,7 @@ function getVisibleNodeIdsInSubTree(tree, canvasIds) {
 /** */
 const getVisibleLeafAndBranchNodeIds = createSelector([getSequenceTreeStructure, getVisibleCanvasIds], (tree, canvasIds) => {
   if (canvasIds.length === 0 || !tree) return [];
-  return getVisibleNodeIdsInSubTree(tree, canvasIds);
+  return getVisibleNodeIdsInSubTree(tree, canvasIds, [tree.data.id || tree.id]);
 });
 
 /**
