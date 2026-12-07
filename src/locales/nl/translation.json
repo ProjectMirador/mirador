@@ -1,7 +1,6 @@
 {
   "translation": {
     "aboutThisItem": "Over dit item",
-    "addedFromUrl": "(Toegevoegd via URL)",
     "addManifestUrl": "Locatie bron",
     "addManifestUrlHelp": "De URL van een IIIF-resource",
     "addResource": "Voeg bron toe",
@@ -44,7 +43,6 @@
     "expandSection": "Klap \"{{section}}\" sectie uit",
     "expandSidePanel": "Klap zijbalk uit",
     "fetchManifest": "Voeg toe",
-    "fullScreen": "Volledig scherm",
     "gallery": "Gallerij",
     "hideZoomControls": "Verberg zoomknoppen",
     "highlightAllAnnotations": "Markeer alles",
@@ -86,7 +84,6 @@
     "openInCompanionWindow": "Open in een apart paneel",
     "openWindows": "Geopende vensters",
     "pagination": "{{current}} van {{total}}",
-    "position": "Positie",
     "previewWindowTitle": "{{title}}",
     "previousCanvas": "Vorig item",
     "related": "Verwant",
@@ -108,7 +105,6 @@
     "single": "Enkel",
     "startHere": "Begin Hier",
     "suggestSearch": "Zoek in dit document naar \"{{ query }}\"",
-    "theme": "Thema",
     "thumbnailList": "Lijst thumbnails",
     "thumbnailNavigation": "Thumbnails",
     "thumbnails": "Thumbnails",
