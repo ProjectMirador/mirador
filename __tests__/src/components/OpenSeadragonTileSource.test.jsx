@@ -135,7 +135,7 @@ describe('OpenSeadragonTileSource', () => {
 
     const viewer = {
       addTiledImage,
-      world: { removeItem: vi.fn() },
+      world: { getItemCount: vi.fn(() => 1), removeItem: vi.fn() },
     };
     const ref = { current: viewer };
     const tileSource = { '@id': 'http://example.com/image/info.json' };
@@ -143,7 +143,7 @@ describe('OpenSeadragonTileSource', () => {
     render(
       <FailedImageProvider>
         <OpenSeadragonViewerContext.Provider value={ref}>
-          <TileSource tileSource={tileSource} />
+          <TileSource tileSource={tileSource} index={0} />
         </OpenSeadragonViewerContext.Provider>
       </FailedImageProvider>,
     );
@@ -157,6 +157,7 @@ describe('OpenSeadragonTileSource', () => {
 
     consoleWarnSpy.mockRestore();
   });
+
   it('updates the index when the prop changes', async () => {
     const mockOsdItem = { id: 'target' };
     const otherItem = { id: 'other', _miradorLayerIndex: 0 };
@@ -303,13 +304,17 @@ describe('OpenSeadragonTileSource', () => {
       loadedItems.push(topItem);
       callbacks[1].success({ item: topItem });
     });
+    await waitFor(() => {
+      expect(topItem._miradorLayerIndex).toBe(2);
+    });
 
     // Bottom layer (index 0) finishes second
     await act(async () => {
       loadedItems.push(bottomItem);
       callbacks[0].success({ item: bottomItem });
     });
-
-    expect(loadedItems).toEqual([bottomItem, topItem]);
+    await waitFor(() => {
+      expect(loadedItems).toEqual([bottomItem, topItem]);
+    });
   });
 });

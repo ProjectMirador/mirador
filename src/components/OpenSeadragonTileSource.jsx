@@ -4,6 +4,38 @@ import { useContext, useEffect, useRef } from 'react';
 import OpenSeadragonViewerContext from '../contexts/OpenSeadragonViewerContext';
 import FailedImageContext from '../contexts/FailedImageContext';
 
+/**
+ * Re-orders currently loaded tiled images in OSD world according to their
+ * target Mirador layer index without exceeding world.getItemCount().
+ */
+function syncWorldLayerOrder(world) {
+  const count = world.getItemCount();
+  if (count <= 1) return;
+
+  const items = [];
+  for (let i = 0; i < count; i += 1) {
+    items.push(world.getItemAt(i));
+  }
+
+  items
+    .filter((item) => item._miradorLayerIndex != null)
+    .sort((a, b) => a._miradorLayerIndex - b._miradorLayerIndex)
+    .forEach((item, sortedPosition) => {
+      if (world.getIndexOfItem(item) !== sortedPosition) {
+        world.setItemIndex(item, sortedPosition);
+      }
+    });
+}
+
+/** Sets target Mirador layer index on a TiledImage and re-syncs OSD world order */
+function assignLayerIndex(item, targetIndex, world) {
+  if (targetIndex == null) return;
+
+  // eslint-disable-next-line no-param-reassign
+  item._miradorLayerIndex = targetIndex;
+  syncWorldLayerOrder(world);
+}
+
 /** OSD tile source shim that adds + updates its tile source data */
 export default function OpenSeadragonTileSource({
   index = undefined,
@@ -15,6 +47,8 @@ export default function OpenSeadragonTileSource({
   const viewer = useContext(OpenSeadragonViewerContext);
   const { notifyFailure, fallbackImage } = useContext(FailedImageContext);
   const tiledImage = useRef(undefined);
+  const latestIndex = useRef(index);
+  latestIndex.current = index;
 
   useEffect(() => {
     if (opacity == null) return;
@@ -29,9 +63,9 @@ export default function OpenSeadragonTileSource({
   }, [fitBounds]);
 
   useEffect(() => {
-    if (!tiledImage.current || !viewer?.current || index == null) return;
+    if (!tiledImage.current || !viewer?.current) return;
 
-    viewer.current.world.setItemIndex(tiledImage.current, index);
+    assignLayerIndex(tiledImage.current, index, viewer.current.world);
   }, [index, viewer]);
 
   useEffect(() => {
@@ -44,11 +78,15 @@ export default function OpenSeadragonTileSource({
 
       viewer.current.addTiledImage({
         tileSource: { type: 'image', url: fallbackImage },
-        index,
+        index: latestIndex.current,
         opacity,
         fitBounds: fitBounds ? new Openseadragon.Rect(...fitBounds) : undefined,
         success: (ev) => {
           tiledImage.current = ev.item;
+          if (latestIndex.current != null) {
+            tiledImage.current._miradorLayerIndex = latestIndex.current;
+            assignLayerIndex(tiledImage.current, latestIndex.current, viewer.current.world);
+          }
         },
       });
     };
@@ -61,7 +99,7 @@ export default function OpenSeadragonTileSource({
 
       viewer.current?.addTiledImage({
         tileSource: localTileSource,
-        index,
+        index: latestIndex.current,
         opacity,
         fitBounds: fitBounds ? new Openseadragon.Rect(...fitBounds) : undefined,
 
@@ -78,6 +116,10 @@ export default function OpenSeadragonTileSource({
     })
       .then((event) => {
         tiledImage.current = event.item;
+        if (latestIndex.current != null) {
+          tiledImage.current._miradorLayerIndex = latestIndex.current;
+          assignLayerIndex(tiledImage.current, latestIndex.current, viewer.current.world);
+        }
       })
       .catch((err) => {
         console.warn('[Mirador: OSD tile image load failed]', err);
