@@ -47,24 +47,24 @@ $ npm start
 ```
 
 Then navigate to [http://127.0.0.1:4444/](http://127.0.0.1:4444/)
-
 ### Instantiating Mirador
 
 ```javascript
 const miradorInstance = Mirador.viewer({
-  id: 'mirador' // id selector where Mirador should be instantiated
+  id: 'mirador', // id selector where Mirador should be instantiated
 });
 ```
 
 The viewer instance exposes `store`, `config`, and `plugins`. Action creators
-and selectors are exported by `Mirador`; they are not properties of the viewer
-instance.
+and selectors are exported by `Mirador` (`Mirador.actions` and `Mirador.selectors`);
+they are not properties of the viewer instance.
 
 ### Example Action
 
 Add a window:
+
 ```javascript
-miradorInstance.store.dispatch(Mirador.actions.addWindow());
+miradorInstance.store.dispatch(Mirador.actions.addWindow({ id: 'window-1' }));
 ```
 
 To focus a window run:
@@ -77,11 +77,10 @@ miradorInstance.store.dispatch(Mirador.actions.focusWindow('window-1'));
 
 ```javascript
 const state = miradorInstance.store.getState();
-const focusedWindowId = Mirador.getFocusedWindowId(state);
+const focusedWindowId = Mirador.selectors.getFocusedWindowId(state);
 
-console.log(focusedWindowId);
-console.log(Mirador.isFocused(state, { windowId: 'window-1' }));
-```
+console.log(focusedWindowId); // -> 'window-1'
+console.log(Mirador.selectors.isFocused(state, { windowId: 'window-1' }))
 
 Calling `addWindow()` automatically focuses the newly created window.
 
