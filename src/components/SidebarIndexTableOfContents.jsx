@@ -27,7 +27,7 @@ function getStartCanvasId(node) {
 
 /** */
 function deepFind(treeNode, id) {
-  if (treeNode.id === id) {
+  if ((treeNode.data?.id ?? treeNode.id) === id) {
     return treeNode;
   }
 
@@ -100,33 +100,30 @@ export function SidebarIndexTableOfContents({
   }
 
   /** */
-  const renderTree = (node) => (
-    <ScrollToForTreeItem
-      containerRef={containerRef}
-      key={node.id}
-      itemId={node.id}
-      offsetTop={96}
-      scrollTo={nodeIdToScrollTo === node.id}
-    >
-      <TreeItem
-        itemId={node.id}
-        label={
-          <StyledVisibleNode
-            sx={(theme) => ({
-              backgroundColor:
-                visibleNodeIds.indexOf(node.id) !== -1 &&
-                alpha(theme.palette.highlights?.primary || theme.palette.action.selected, 0.35),
-              display: visibleNodeIds.indexOf(node.id) !== -1 && 'inline',
-            })}
-          >
-            {node.label}
-          </StyledVisibleNode>
-        }
-      >
-        {node.nodes && node.nodes.length > 0 ? node.nodes.map(renderTree) : null}
-      </TreeItem>
-    </ScrollToForTreeItem>
-  );
+  const renderTree = (node) => {
+    const id = node.data?.id ?? node.id;
+    return (
+      <ScrollToForTreeItem containerRef={containerRef} key={id} itemId={id} offsetTop={96} scrollTo={nodeIdToScrollTo === id}>
+        <TreeItem
+          itemId={id}
+          label={
+            <StyledVisibleNode
+              sx={(theme) => ({
+                backgroundColor:
+                  visibleNodeIds.indexOf(id) !== -1 &&
+                  alpha(theme.palette.highlights?.primary || theme.palette.action.selected, 0.35),
+                display: visibleNodeIds.indexOf(id) !== -1 && 'inline',
+              })}
+            >
+              {node.label}
+            </StyledVisibleNode>
+          }
+        >
+          {node.nodes && node.nodes.length > 0 ? node.nodes.map(renderTree) : null}
+        </TreeItem>
+      </ScrollToForTreeItem>
+    );
+  };
 
   return (
     <SimpleTreeView
