@@ -120,7 +120,7 @@ export const getSequenceTreeStructure = createSelector([getSequence, getManifest
     return manifest.json.structures[0];
   }
 
-  return manifest?.json;
+  return undefined;
 });
 
 /**

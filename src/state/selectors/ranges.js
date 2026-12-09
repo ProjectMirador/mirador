@@ -136,5 +136,5 @@ export function getNodeIdToScrollTo(state, { ...args }) {
  * @returns {string}
  */
 export const getDefaultSidebarVariant = createSelector([getSequenceTreeStructure], (tree) =>
-  tree && tree.nodes && tree.nodes.length > 0 ? 'tableOfContents' : 'item',
+  tree?.type === 'Range' ? 'tableOfContents' : 'item',
 );

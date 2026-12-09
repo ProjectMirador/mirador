@@ -4,13 +4,13 @@ import { SimpleTreeView } from '@mui/x-tree-view/SimpleTreeView';
 import { TreeItem } from '@mui/x-tree-view/TreeItem';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import { getValue } from '@iiif/helpers';
 import { ScrollTo } from './ScrollTo';
 
 const StyledVisibleNode = styled('div')(() => ({}));
 
 /** */
-function getStartCanvasId(node) {
-  const jsonld = node.data.__jsonld;
+function getStartCanvasId(jsonld) {
   if (jsonld.startCanvas && typeof jsonld.startCanvas === 'string') {
     return jsonld.startCanvas;
   }
@@ -22,7 +22,7 @@ function getStartCanvasId(node) {
       return jsonld.start.source;
     }
   }
-  return node.data.getCanvasIds()[0];
+  return jsonld.items?.[0]?.id;
 }
 
 /** */
@@ -33,9 +33,9 @@ function deepFind(treeNode, id) {
 
   let result = null;
 
-  if (treeNode.nodes) {
-    for (let i = 0; result == null && i < treeNode.nodes.length; i += 1) {
-      result = deepFind(treeNode.nodes[i], id);
+  if (treeNode.items) {
+    for (let i = 0; result == null && i < treeNode.items.length; i += 1) {
+      result = deepFind(treeNode.items[i], id);
     }
   }
 
@@ -85,7 +85,7 @@ export function SidebarIndexTableOfContents({
     const node = deepFind(treeStructure, itemId);
 
     // Do not select if there are no canvases listed or it has children
-    if (!node.data.getCanvasIds() || node.data.getCanvasIds().length === 0 || node.nodes.length > 0) {
+    if (!node?.items || node.items.length === 0) {
       return;
     }
     const target = getStartCanvasId(node);
@@ -100,30 +100,34 @@ export function SidebarIndexTableOfContents({
   }
 
   /** */
-  const renderTree = (node) => {
-    const id = node.data?.id ?? node.id;
-    return (
-      <ScrollToForTreeItem containerRef={containerRef} key={id} itemId={id} offsetTop={96} scrollTo={nodeIdToScrollTo === id}>
+  const renderTree = (node) =>
+    node?.type === 'Range' && (
+      <ScrollToForTreeItem
+        containerRef={containerRef}
+        key={node.id}
+        itemId={node.id}
+        offsetTop={96}
+        scrollTo={nodeIdToScrollTo === node.id}
+      >
         <TreeItem
-          itemId={id}
+          itemId={node.id}
           label={
             <StyledVisibleNode
               sx={(theme) => ({
                 backgroundColor:
-                  visibleNodeIds.indexOf(id) !== -1 &&
+                  visibleNodeIds.indexOf(node.id) !== -1 &&
                   alpha(theme.palette.highlights?.primary || theme.palette.action.selected, 0.35),
-                display: visibleNodeIds.indexOf(id) !== -1 && 'inline',
+                display: visibleNodeIds.indexOf(node.id) !== -1 && 'inline',
               })}
             >
-              {node.label}
+              {getValue(node.label)}
             </StyledVisibleNode>
           }
         >
-          {node.nodes && node.nodes.length > 0 ? node.nodes.map(renderTree) : null}
+          {node.items && node.items.length > 0 ? node.items.map(renderTree) : null}
         </TreeItem>
       </ScrollToForTreeItem>
     );
-  };
 
   return (
     <SimpleTreeView
@@ -137,8 +141,8 @@ export function SidebarIndexTableOfContents({
       onExpandedItemsChange={handleNodeToggle}
       expandedItems={expandedNodeIds}
     >
-      {Array.isArray(treeStructure.nodes) && treeStructure.nodes.length > 0 ? (
-        treeStructure.nodes.map((n) => renderTree(n))
+      {Array.isArray(treeStructure.items) && treeStructure.items.length > 0 ? (
+        treeStructure.items.map((n) => renderTree(n))
       ) : (
         <p>No items found</p>
       )}
@@ -156,11 +160,11 @@ SidebarIndexTableOfContents.propTypes = {
   treeStructure: PropTypes.shape({
     id: PropTypes.string.isRequired,
     label: PropTypes.string.isRequired,
-    nodes: PropTypes.arrayOf(
+    items: PropTypes.arrayOf(
       PropTypes.shape({
         id: PropTypes.string.isRequired,
         label: PropTypes.string.isRequired,
-        nodes: PropTypes.array,
+        items: PropTypes.array,
       }),
     ),
   }).isRequired,

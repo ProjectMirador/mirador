@@ -29,7 +29,7 @@ const mapStateToProps = (state, { id, windowId }) => {
     config,
     sequenceId: sequence && sequence.id,
     sequences: getSequences(state, { windowId }),
-    showToc: treeStructure && treeStructure.nodes && treeStructure.nodes.length > 0,
+    showToc: treeStructure && treeStructure.items && treeStructure.items.length > 0,
     variant: companionWindow.variant || getDefaultSidebarVariant(state, { windowId }),
   };
 };

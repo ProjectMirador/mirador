@@ -24,7 +24,7 @@ class RangeTraverser {
   }
 
   isCanvas(item) {
-    return item.type === 'Canvas';
+    return item.type === 'Canvas' || item.type === 'unknown';
   }
 }
 
