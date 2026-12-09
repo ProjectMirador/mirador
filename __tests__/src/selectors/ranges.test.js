@@ -59,16 +59,18 @@ describe('getVisibleNodeIds', () => {
     const visibleNodeIds = getVisibleNodeIds(state, { windowId: 'w1' });
     expect(visibleNodeIds).toEqual(
       expect.arrayContaining([
+        'http://foo.test/1/range/root',
         'http://foo.test/1/range/0-1',
         'http://foo.test/1/range/0-1-1',
         'http://foo.test/1/range/0-1-1-0',
         'http://foo.test/1/range/0-1-1-1',
       ]),
     );
-    expect(visibleNodeIds.length).toBe(4);
+    expect(visibleNodeIds.length).toBe(5);
 
     const prezi3StateForCanvas2 = set(['windows', 'w1', 'visibleCanvases'], ['http://foo.test/1/canvas/c2'], prezi3State);
     const prezi3visibleNodeIds = getVisibleNodeIds(prezi3StateForCanvas2, { windowId: 'w1' });
+    console.log(prezi3visibleNodeIds);
     expect(prezi3visibleNodeIds).toEqual(
       expect.arrayContaining(['http://foo.test/1/range/root', 'http://foo.test/1/range/0-0-0']),
     );
@@ -80,9 +82,9 @@ describe('getVisibleNodeIds', () => {
     const prezi2XYWHFragmentState = set(['windows', 'w1', 'view'], 'single', prezi2XYWHFragmentBookState);
     const visibleNodeIdsForPrezi2 = getVisibleNodeIds(prezi2XYWHFragmentState, { windowId: 'w1' });
     expect(visibleNodeIdsForPrezi2).toEqual(
-      expect.arrayContaining(['http://foo.test/1/range/0-0', 'http://foo.test/1/range/0-0-1']),
+      expect.arrayContaining(['http://foo.test/1/range/root', 'http://foo.test/1/range/0-0', 'http://foo.test/1/range/0-0-1']),
     );
-    expect(visibleNodeIdsForPrezi2.length).toBe(2);
+    expect(visibleNodeIdsForPrezi2.length).toBe(3);
 
     const prezi3XYWHFragmentState = set(['windows', 'w1', 'visibleCanvases'], ['http://foo.test/1/canvas/c3'], prezi3State);
     const visibleNodeIdsForXYWHFragment = getVisibleNodeIds(prezi3XYWHFragmentState, {
@@ -143,6 +145,7 @@ describe('getExpandedNodeIds', () => {
     });
     expect(canvas8BookViewVisibleNodeIds).toEqual(
       expect.arrayContaining([
+        'http://foo.test/1/range/root',
         'http://foo.test/1/range/0-1',
         'http://foo.test/1/range/0-1-1',
         'http://foo.test/1/range/0-2',
@@ -150,7 +153,7 @@ describe('getExpandedNodeIds', () => {
         'http://foo.test/1/range/0-2-2',
       ]),
     );
-    expect(canvas8BookViewVisibleNodeIds.length).toBe(5);
+    expect(canvas8BookViewVisibleNodeIds.length).toBe(6);
 
     const canvas8SingleViewState = set(
       ['windows', 'w1', 'visibleCanvases'],
@@ -162,9 +165,9 @@ describe('getExpandedNodeIds', () => {
       windowId: 'w1',
     });
     expect(canvas8SingleViewVisibleNodeIds).toEqual(
-      expect.arrayContaining(['http://foo.test/1/range/0-1', 'http://foo.test/1/range/0-1-1']),
+      expect.arrayContaining(['http://foo.test/1/range/root', 'http://foo.test/1/range/0-1', 'http://foo.test/1/range/0-1-1']),
     );
-    expect(canvas8SingleViewVisibleNodeIds.length).toBe(2);
+    expect(canvas8SingleViewVisibleNodeIds.length).toBe(3);
   });
 
   it('returns a combination of manually opened and current canvas containing node ids', () => {
@@ -175,6 +178,7 @@ describe('getExpandedNodeIds', () => {
     });
     expect(expandedNodeIds).toEqual(
       expect.arrayContaining([
+        'http://foo.test/1/range/root',
         'http://foo.test/1/range/0-1',
         'http://foo.test/1/range/0-1-1',
         'http://foo.test/1/range/0-2',
@@ -182,7 +186,7 @@ describe('getExpandedNodeIds', () => {
         'http://foo.test/1/range/0-2-2',
       ]),
     );
-    expect(expandedNodeIds.length).toBe(5);
+    expect(expandedNodeIds.length).toBe(6);
   });
 
   it('does not contain ids of nodes whos descendants do not contain currently visible canvases', () => {
@@ -191,7 +195,7 @@ describe('getExpandedNodeIds', () => {
       companionWindowId: 'cw123',
       windowId: 'w1',
     });
-    expect(expandedNodeIds.length).toBe(0);
+    expect(expandedNodeIds).toEqual(['http://foo.test/1/range/root']);
   });
 });
 

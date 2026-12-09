@@ -18,31 +18,33 @@ function rangeContainsCanvasId(range, canvasId) {
 }
 
 /** */
-function getVisibleNodeIdsInSubTree(tree, canvasIds, parentIds = []) {
-  return tree.nodes.reduce((nodeIdAcc, node) => {
-    const result = [];
-    result.push(...nodeIdAcc);
-    const nodeContainsVisibleCanvas = canvasIds.some((canvasId) => rangeContainsCanvasId(node.data, canvasId));
-    const subTreeVisibleNodeIds =
-      node.nodes.length > 0 ? getVisibleNodeIdsInSubTree(node, canvasIds, [...parentIds, node.data.id || node.id]) : [];
-    result.push(...subTreeVisibleNodeIds);
-    if (nodeContainsVisibleCanvas || subTreeVisibleNodeIds.length > 0) {
-      result.push({
-        containsVisibleCanvas: nodeContainsVisibleCanvas,
-        descendantsContainVisibleCanvas: subTreeVisibleNodeIds.length > 0,
-        id: node.data.id || node.id,
-        leaf: node.nodes.length === 0,
-        parentIds: parentIds,
-      });
-    }
-    return result;
-  }, []);
+function getVisibleNodeIdsInSubTree(node, canvasIds, parentIds = []) {
+  const result = [];
+  const nodeContainsVisibleCanvas = canvasIds.some((canvasId) => rangeContainsCanvasId(node.data, canvasId));
+  const subTreeVisibleNodeIds = (node.nodes ?? []).flatMap((child) =>
+    getVisibleNodeIdsInSubTree(child, canvasIds, [...parentIds, node.data.id || node.id]),
+  );
+
+  // ignore placeholder root notes from IIIF v3 structures
+  if (!node.data.id && node.id === '0' && node.label === 'root') return subTreeVisibleNodeIds;
+
+  result.push(...subTreeVisibleNodeIds);
+  if (nodeContainsVisibleCanvas || subTreeVisibleNodeIds.length > 0) {
+    result.push({
+      containsVisibleCanvas: nodeContainsVisibleCanvas,
+      descendantsContainVisibleCanvas: subTreeVisibleNodeIds.length > 0,
+      id: node.data.id || node.id,
+      leaf: node.nodes.length === 0,
+      parentIds: parentIds,
+    });
+  }
+  return result;
 }
 
 /** */
 const getVisibleLeafAndBranchNodeIds = createSelector([getSequenceTreeStructure, getVisibleCanvasIds], (tree, canvasIds) => {
   if (canvasIds.length === 0 || !tree) return [];
-  return getVisibleNodeIdsInSubTree(tree, canvasIds, [tree.data.id || tree.id]);
+  return getVisibleNodeIdsInSubTree(tree, canvasIds);
 });
 
 /**
