@@ -25,11 +25,11 @@ function rangeContainsCanvasId(range, canvasId) {
 }
 
 /** */
-function getVisibleNodeIdsInSubTree(node, canvasIds, parentIds = []) {
+function getVisibleNodesInSubTree(node, canvasIds, parentIds = []) {
   const result = [];
   const nodeContainsVisibleCanvas = canvasIds.some((canvasId) => rangeContainsCanvasId(node, canvasId));
   const subTreeVisibleNodeIds = (node.items ?? []).flatMap((child) =>
-    getVisibleNodeIdsInSubTree(child, canvasIds, [...parentIds,  node.id]),
+    getVisibleNodesInSubTree(child, canvasIds, [...parentIds, node.id]),
   );
 
   result.push(...subTreeVisibleNodeIds);
@@ -48,7 +48,7 @@ function getVisibleNodeIdsInSubTree(node, canvasIds, parentIds = []) {
 /** */
 const getVisibleLeafAndBranchNodeIds = createSelector([getSequenceTreeStructure, getVisibleCanvasIds], (tree, canvasIds) => {
   if (canvasIds.length === 0 || !tree) return [];
-  return getVisibleNodeIdsInSubTree(tree, canvasIds);
+  return getVisibleNodesInSubTree(tree, canvasIds);
 });
 
 /**
