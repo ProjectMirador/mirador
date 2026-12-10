@@ -21,6 +21,7 @@ function isLevel0ImageProfile(service) {
 /** */
 function isLevel2ImageProfile(service) {
   const profile = service.getProfile();
+  if (!profile) return false;
 
   if (!profile) return false;
 
