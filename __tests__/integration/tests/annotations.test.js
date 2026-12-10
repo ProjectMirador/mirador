@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { setupIntegrationTestViewer, safeFindByRole } from '@tests/utils/test-utils';
-import config, { annotationPageId, annotationTexts, canvasId, mockAnnotatedManifest } from '../mirador-configs/annotated-manifest';
+import config, {
+  annotationPageId,
+  annotationTexts,
+  canvasId,
+  mockAnnotatedManifest,
+} from '../mirador-configs/annotated-manifest';
 
 /** Open the annotations sidebar for the fixture's window. */
 async function openAnnotations() {
