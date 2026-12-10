@@ -30,11 +30,12 @@ export const windowsReducer = (state = {}, action) => {
     case ActionTypes.UPDATE_WINDOW:
       if (!state[action.id]) return state;
 
-      return update(state, action.id, (orig) => ({
-        ...(orig || {}),
-        // drop explicit `undefined` values so they can't clobber existing keys on spread (#3930)
-        ...Object.fromEntries(Object.entries(action.payload).filter(([, value]) => value !== undefined)),
-      }));
+      // drop explicit `undefined` values so they can't clobber existing keys on spread (#3930)
+      return update(
+        state,
+        action.id,
+        Object.fromEntries(Object.entries(action.payload).filter(([, value]) => value !== undefined)),
+      );
 
     case ActionTypes.REMOVE_WINDOW:
       return unset(state, action.windowId);
@@ -77,12 +78,11 @@ export const windowsReducer = (state = {}, action) => {
     case ActionTypes.SET_CANVAS:
       if (!state[action.windowId]) return state;
 
-      return update(state, action.windowId, (orig) => ({
-        ...(orig || {}),
+      return update(state, action.windowId, {
         canvasId: action.canvasId,
         startTime: action.startTime,
-        visibleCanvases: action.visibleCanvases || [],
-      }));
+        visibleCanvases: action.visibleCanvases,
+      });
     case ActionTypes.ADD_COMPANION_WINDOW:
       return {
         ...state,

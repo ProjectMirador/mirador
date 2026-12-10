@@ -21,6 +21,11 @@ describe('set', () => {
     const result = set(object, 'foo', { b: 2 });
     expect(result).toEqual({ foo: { b: 2 } });
   });
+
+  it('creates missing objects along a nested path', () => {
+    const result = set({}, ['foo', 'bar'], { b: 2 });
+    expect(result).toEqual({ foo: { bar: { b: 2 } } });
+  });
 });
 
 describe('updateItem', () => {
@@ -37,6 +42,11 @@ describe('updateItem', () => {
       bar: { b: 2, c: 4, d: 5 },
       foo: { a: 1 },
     });
+  });
+
+  it('creates the item at a nested path that does not exist', () => {
+    const result = update({}, ['foo', 'bar'], { b: 2 });
+    expect(result).toEqual({ foo: { bar: { b: 2 } } });
   });
 
   it('updates an item based on the function passed', () => {

@@ -31,7 +31,7 @@ export function companionWindowsReducer(state = {}, action) {
       }, {});
 
     case ActionTypes.UPDATE_COMPANION_WINDOW:
-      return update(state, action.id, (orig) => ({ ...(orig || {}), ...action.payload }));
+      return update(state, action.id, action.payload);
 
     case ActionTypes.REMOVE_COMPANION_WINDOW:
       return unset(state, action.id);
@@ -40,7 +40,7 @@ export function companionWindowsReducer(state = {}, action) {
       return action.state.companionWindows || [];
 
     case ActionTypes.TOGGLE_TOC_NODE:
-      return update(state, [action.id, 'tocNodes'], (orig) => ({ ...(orig || {}), ...action.payload }));
+      return update(state, [action.id, 'tocNodes'], action.payload);
     default:
       return state;
   }

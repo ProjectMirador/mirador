@@ -10,16 +10,6 @@ import Window from '../containers/Window';
 import MosaicLayout from '../lib/MosaicLayout';
 import globalReactMosaicStyles from '../styles/react-mosaic-component';
 
-/** Deep equality for mosaic layout trees (plain objects, arrays and primitives) */
-const isEqual = (a, b) => {
-  if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && isEqual(a[key], b[key]));
-};
-
 const StyledMosaic = styled(Mosaic)({
   '& .mosaic-preview': {
     boxShadow: 'none',
@@ -105,9 +95,7 @@ export function WorkspaceMosaic({ layout = undefined, updateWorkspaceMosaicLayou
       return undefined;
     }
 
-    const newLayout = determineWorkspaceLayout(normalizedLayout, windowIds, windowPaths.current);
-
-    if (!isEqual(newLayout, normalizedLayout)) updateWorkspaceMosaicLayout(newLayout);
+    updateWorkspaceMosaicLayout(determineWorkspaceLayout(normalizedLayout, windowIds, windowPaths.current));
 
     return undefined;
   }, [normalizedLayout, windowIds, windowPaths, updateWorkspaceMosaicLayout]);

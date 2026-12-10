@@ -16,7 +16,7 @@ export const elasticLayoutReducer = (state = {}, action) => {
       };
 
     case ActionTypes.UPDATE_ELASTIC_WINDOW_LAYOUT:
-      return update(state, action.windowId, (orig) => ({ ...(orig || {}), ...action.payload }));
+      return update(state, action.windowId, action.payload);
 
     case ActionTypes.REMOVE_WINDOW:
       return unset(state, action.windowId);

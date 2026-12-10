@@ -42,17 +42,14 @@ export function update(object, path, value) {
 }
 
 /**
- * Removes the property at path of object.
+ * Removes the property at key of object.
  *
  * @param {Object} object
- * @param {String|String[]} path
+ * @param {String} key
  * @param {Object}
  */
-export function unset(object, path) {
-  const [key, ...rest] = toPath(path);
-
-  if (!isObjectLike(object) || !(key in object)) return object;
-  if (rest.length > 0) return { ...object, [key]: unset(object[key], rest) };
+export function unset(object, key) {
+  if (!(key in object)) return object;
 
   const remaining = { ...object };
   delete remaining[key];

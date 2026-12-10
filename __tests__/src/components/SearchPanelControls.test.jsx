@@ -175,6 +175,24 @@ describe.each([
     expect(input).toHaveValue('yolo');
   });
 
+  it('submits a free-text search when Enter is pressed', async () => {
+    const user = userEvent.setup();
+    let requestedSearchUrl;
+
+    server.use(
+      http.get(wwwSearchId, ({ request }) => {
+        requestedSearchUrl = request.url;
+        return HttpResponse.json(emptySearchResponse(request.url));
+      }),
+    );
+
+    renderControls({ searchId: wwwSearchId });
+
+    await user.type(screen.getByRole('combobox'), 'yolo{Enter}');
+
+    expect(requestedSearchUrl).toBe(`${wwwSearchId}?q=yolo`);
+  });
+
   it('does not submit an empty search', async () => {
     const user = userEvent.setup();
     let searchCalled = false;
