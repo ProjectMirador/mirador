@@ -7,7 +7,23 @@ describe('buildCanvases', () => {
         '@id': 'canvas-1',
         '@type': 'sc:Canvas',
         label: 'Canvas 1',
-        images: [{ id: 'canvas-1/image' }],
+        images: [
+          {
+            id: 'canvas-1/image',
+            '@type': 'oa:Annotation',
+            motivation: 'sc:painting',
+            on: 'canvas-1',
+            resource: {
+              '@id': 'canvas-1/iiif-service',
+              '@type': 'dctypes:Image',
+              format: 'image/jpeg',
+              service: {
+                '@context': 'http://iiif.io/api/image/2/context.json',
+                '@id': 'canvas-1/image/service',
+              },
+            },
+          },
+        ],
       },
     ]);
   });

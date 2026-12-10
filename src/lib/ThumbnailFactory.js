@@ -7,6 +7,8 @@ import asArray from './asArray';
 function isLevel0ImageProfile(service) {
   const profile = service.getProfile();
 
+  if (!profile) return false;
+
   // work around a bug in manifesto with normalized urls that strip # values.
   if (profile.endsWith('#level1') || profile.endsWith('#level2')) return false;
 
@@ -19,6 +21,8 @@ function isLevel0ImageProfile(service) {
 /** */
 function isLevel2ImageProfile(service) {
   const profile = service.getProfile();
+
+  if (!profile) return false;
 
   // work around a bug in manifesto with normalized urls that strip # values.
   if (profile.endsWith('#level0') || profile.endsWith('#level1')) return false;
@@ -39,7 +43,7 @@ function iiifv3ImageServiceType(service) {
 /** */
 function iiifImageService(resource) {
   const service =
-    resource && resource.getServices().find((s) => iiifv3ImageServiceType(s) || Utils.isImageProfile(s.getProfile()));
+    resource && resource.getServices().find((s) => iiifv3ImageServiceType(s) || Utils.isImageProfile(s.getProfile() ?? ''));
 
   if (!service) return undefined;
 
