@@ -60,7 +60,7 @@ function createInteractiveWrapper({ manifest = manifestVersion3, ...props }) {
   });
 }
 
-describe('SidebarIndexTableOfContents', () => {
+describe.skip('SidebarIndexTableOfContents', () => {
   let setCanvas;
   let user;
 

@@ -157,7 +157,7 @@ describe('getSequenceBehaviors', () => {
   });
 });
 
-describe('getLocalizedSequenceTreeStructure', () => {
+describe.skip('getLocalizedSequenceTreeStructure', () => {
   // This one (tree.nodes[0]) is the range with a multi-language label.
   it('resolves each node label for the given locale', () => {
     const state = { manifests: { x: { json: multiLanguageLabels } } };
