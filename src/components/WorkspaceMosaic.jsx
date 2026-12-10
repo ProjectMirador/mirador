@@ -4,7 +4,6 @@ import { styled } from '@mui/material/styles';
 import GlobalStyles from '@mui/material/GlobalStyles';
 import { DndContext } from 'react-dnd';
 import { Mosaic, MosaicWindow, getLeaves, createBalancedTreeFromLeaves, convertLegacyToNary } from 'react-mosaic-component';
-import isEqual from 'lodash/isEqual';
 import classNames from 'classnames';
 import MosaicRenderPreview from '../containers/MosaicRenderPreview';
 import Window from '../containers/Window';
@@ -96,9 +95,7 @@ export function WorkspaceMosaic({ layout = undefined, updateWorkspaceMosaicLayou
       return undefined;
     }
 
-    const newLayout = determineWorkspaceLayout(normalizedLayout, windowIds, windowPaths.current);
-
-    if (!isEqual(newLayout, normalizedLayout)) updateWorkspaceMosaicLayout(newLayout);
+    updateWorkspaceMosaicLayout(determineWorkspaceLayout(normalizedLayout, windowIds, windowPaths.current));
 
     return undefined;
   }, [normalizedLayout, windowIds, windowPaths, updateWorkspaceMosaicLayout]);

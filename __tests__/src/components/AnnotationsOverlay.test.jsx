@@ -417,5 +417,25 @@ describe('AnnotationsOverlay', () => {
       });
       expect(renderedShapes).toHaveLength(2);
     });
+
+    it('clears hovered annotation IDs when the pointer leaves the annotations', () => {
+      vi.useFakeTimers();
+      mockCanvasOverlay();
+      const { store, viewer, windowId } = renderOverlay({
+        annotations: [annotationPage([{ ...lineAnnotation, id: 'foo' }])],
+      });
+
+      act(() => {
+        viewer.raiseEvent('mouse-move', { position: new OpenSeadragon.Point(101, 101) });
+        vi.advanceTimersByTime(20);
+      });
+      expect(store.getState().windows[windowId].hoveredAnnotationIds).toEqual(['foo']);
+
+      act(() => {
+        viewer.raiseEvent('mouse-move', { position: new OpenSeadragon.Point(1000, 1000) });
+        vi.advanceTimersByTime(20);
+      });
+      expect(store.getState().windows[windowId].hoveredAnnotationIds).toEqual([]);
+    });
   });
 });
