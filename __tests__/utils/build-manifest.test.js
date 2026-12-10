@@ -19,6 +19,18 @@ describe('buildManifest', () => {
               images: [
                 {
                   id: 'canvas-1/image',
+                  '@type': 'oa:Annotation',
+                  motivation: 'sc:painting',
+                  resource: {
+                    '@id': 'canvas-1/iiif-service',
+                    '@type': 'dctypes:Image',
+                    format: 'image/jpeg',
+                    service: {
+                      '@id': 'canvas-1/image/service',
+                      '@context': 'http://iiif.io/api/image/2/context.json',
+                    },
+                  },
+                  on: 'canvas-1',
                 },
               ],
             },

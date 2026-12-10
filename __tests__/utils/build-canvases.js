@@ -34,7 +34,25 @@ export function buildCanvasesV4({ ...overrides } = {}) {
 }
 
 export function canvasItemsV2({ canvasId }) {
-  return { images: [{ id: `${canvasId}/image` }] };
+  return {
+    images: [
+      {
+        id: `${canvasId}/image`,
+        '@type': 'oa:Annotation',
+        motivation: 'sc:painting',
+        resource: {
+          '@id': `${canvasId}/iiif-service`,
+          '@type': 'dctypes:Image',
+          format: 'image/jpeg',
+          service: {
+            '@context': 'http://iiif.io/api/image/2/context.json',
+            '@id': `${canvasId}/image/service`,
+          },
+        },
+        on: canvasId,
+      },
+    ],
+  };
 }
 
 export function canvasItemsV3({ type = 'image', canvasId }) {
