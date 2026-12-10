@@ -47,36 +47,42 @@ $ npm start
 ```
 
 Then navigate to [http://127.0.0.1:4444/](http://127.0.0.1:4444/)
-
 ### Instantiating Mirador
 
 ```javascript
-var miradorInstance = Mirador.viewer({
-  id: 'mirador' // id selector where Mirador should be instantiated
+const miradorInstance = Mirador.viewer({
+  id: 'mirador', // id selector where Mirador should be instantiated
 });
-
-> miradorInstance
-{ actions, store }
 ```
+
+The viewer instance exposes `store`, `config`, and `plugins`. Action creators
+and selectors are exported by `Mirador` (`Mirador.actions` and `Mirador.selectors`);
+they are not properties of the viewer instance.
 
 ### Example Action
 
 Add a window:
+
 ```javascript
-store.dispatch(actions.addWindow());
+miradorInstance.store.dispatch(Mirador.actions.addWindow({ id: 'window-1' }));
 ```
 
 To focus a window run:
 
 ```javascript
-store.dispatch(actions.focusWindow('window-1'))
+miradorInstance.store.dispatch(Mirador.actions.focusWindow('window-1'));
 ```
 
-### Check current state
+### Check current state and focused window
 
 ```javascript
-store.getState()
-```
+const state = miradorInstance.store.getState();
+const focusedWindowId = Mirador.selectors.getFocusedWindowId(state);
+
+console.log(focusedWindowId); // -> 'window-1'
+console.log(Mirador.selectors.isFocused(state, { windowId: 'window-1' }))
+
+Calling `addWindow()` automatically focuses the newly created window.
 
 ## Running the tests
 We use Vitest to run our test suite.
