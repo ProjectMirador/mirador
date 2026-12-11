@@ -64,6 +64,14 @@ export default class MiradorManifest {
     return this.manifest.getProperty(name);
   }
 
+  getManifests() {
+    return this.json.items.filter((item) => item.type === 'Manifest').map((item) => new MiradorManifest(item));
+  }
+
+  getCollections() {
+    return this.json.items.filter((item) => item.type === 'Collection').map((item) => new MiradorManifest(item));
+  }
+
   get id() {
     return this.json.id;
   }
