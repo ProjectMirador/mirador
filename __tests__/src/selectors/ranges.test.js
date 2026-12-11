@@ -70,7 +70,6 @@ describe('getVisibleNodeIds', () => {
 
     const prezi3StateForCanvas2 = set(['windows', 'w1', 'visibleCanvases'], ['http://foo.test/1/canvas/c2'], prezi3State);
     const prezi3visibleNodeIds = getVisibleNodeIds(prezi3StateForCanvas2, { windowId: 'w1' });
-    console.log(prezi3visibleNodeIds);
     expect(prezi3visibleNodeIds).toEqual(
       expect.arrayContaining(['http://foo.test/1/range/root', 'http://foo.test/1/range/0-0-0']),
     );

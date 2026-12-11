@@ -5,9 +5,22 @@ import { http, HttpResponse } from 'msw';
 import { server } from '../../mocks/server';
 import config from '../mirador-configs/blank';
 
+const corsHeaders = {
+  'Access-Control-Allow-Headers': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Origin': '*',
+};
+
 describe('Invalid response while adding manifest', () => {
   beforeEach(() => {
-    server.use(http.get('http://localhost:4444/invalid', () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.options('http://localhost:4444/*', () => new HttpResponse(null, { headers: corsHeaders, status: 204 })),
+      http.get('http://localhost:4444/invalid', () => new HttpResponse(null, { headers: corsHeaders, status: 500 })),
+      http.get(
+        'http://localhost:4444/__tests__/fixtures/version-2/broken.json',
+        () => new HttpResponse(null, { headers: corsHeaders, status: 404 }),
+      ),
+    );
   });
 
   setupIntegrationTestViewer(config);

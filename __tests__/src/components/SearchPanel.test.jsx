@@ -170,8 +170,7 @@ describe.each([
   it('does not suggest searches if the user has made a query', async () => {
     server.use(
       http.get(searchUrl, () => {
-        requestSettled = true;
-        return HttpResponse.json(contentSearchMock);
+        return HttpResponse.json(searchResponse);
       }),
     );
 
