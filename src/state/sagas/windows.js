@@ -70,7 +70,7 @@ export function* setCollectionPath({ manifestId, windowId }) {
   const manifestoInstance = yield select(getManifestoInstance, { manifestId });
 
   if (manifestoInstance) {
-    const partOfs = manifestoInstance.getProperty('partOf');
+    const partOfs = manifestoInstance.json?.partOf;
     const partOf = Array.isArray(partOfs) ? partOfs[0] : partOfs;
 
     if (partOf && partOf.id) {

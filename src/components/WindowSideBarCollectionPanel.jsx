@@ -67,7 +67,7 @@ export function WindowSideBarCollectionPanel({
   const isMultipart = (() => {
     if (!collection) return false;
 
-    const behaviors = collection.getProperty('behavior');
+    const behaviors = collection.behavior;
 
     if (!behaviors) return false;
 
