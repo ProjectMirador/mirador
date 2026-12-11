@@ -1,64 +1,67 @@
 import { render, screen } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
-import MiradorManifest from '@src/lib/MiradorManifest';
+import SidebarIndexList from '@src/containers/SidebarIndexList';
+import { buildManifestV2, buildManifestV3 } from '@tests/utils/build-manifest';
+import { buildMiradorState } from '@tests/utils/build-state';
 
-import { SidebarIndexList } from '@src/components/SidebarIndexList';
-import manifestJson from '../../fixtures/version-2/019.json';
+const v2Manifest = buildManifestV2({
+  canvasCount: 3,
+});
 
-/**
- * Helper function to create a shallow wrapper around SidebarIndexList
- */
-function createWrapper(props) {
-  const canvases = new MiradorManifest(manifestJson).getSequences()[0].getCanvases();
+const v3Manifest = buildManifestV3({
+  canvasCount: 3,
+});
 
-  return render(
-    <SidebarIndexList
-      id="asdf"
-      canvases={canvases}
-      classes={{}}
-      containerRef={{ current: null }}
-      windowId="xyz"
-      setCanvas={() => {}}
-      config={{ canvasNavigation: { height: 100 } }}
-      updateVariant={() => {}}
-      selectedCanvasIds={[canvases[1].id]}
-      {...props}
-    />,
-  );
-}
+describe.each([
+  ['Presentation 2', v2Manifest],
+  ['Presentation 3', v3Manifest],
+])('SidebarIndexList (%s)', (_label, manifest) => {
+  const canvases = manifest.items || manifest.sequences[0].canvases;
+  const secondCanvasId = canvases[1].id || canvases[1]['@id'];
+  const thirdCanvasId = canvases[2].id || canvases[2]['@id'];
 
-describe('SidebarIndexList', () => {
-  let setCanvas;
+  const renderList = ({ variant = 'item', ...props } = {}) => {
+    const preloadedState = buildMiradorState({
+      windows: [
+        {
+          canvasId: secondCanvasId,
+          companionWindows: [{ id: 'cw-1', variant }],
+          manifest,
+          visibleCanvases: [secondCanvasId],
+        },
+      ],
+    });
+    const [windowId] = preloadedState.workspace.windowIds;
 
-  beforeEach(() => {
-    setCanvas = vi.fn();
-  });
+    return render(<SidebarIndexList id="cw-1" containerRef={{ current: null }} windowId={windowId} {...props} />, {
+      preloadedState,
+    });
+  };
 
   it('renders all needed elements for the thumbnail view', () => {
-    const { container } = createWrapper({ variant: 'thumbnail' });
+    renderList({ variant: 'thumbnail' });
 
-    expect(screen.getByRole('menuitem', { name: 'Test 19 Canvas: 1' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Image 1' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Image 2' })).toBeInTheDocument();
-
-    // eslint-disable-next-line testing-library/no-node-access, testing-library/no-container
-    expect(container.querySelectorAll('img').length).toBe(3);
-
-    expect(screen.getByRole('menuitem', { name: 'Image 1' })).toHaveClass('Mui-selected');
+    expect(screen.getByRole('menuitem', { name: 'Canvas 1' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Canvas 2' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Canvas 3' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Canvas 2' })).toHaveClass('Mui-selected');
   });
 
   it('renders all needed elements for the item view', () => {
-    createWrapper({ variant: 'item' });
+    renderList({ variant: 'item' });
 
-    expect(screen.getAllByRole('menuitem').length).toBe(3);
-    expect(screen.getByRole('menuitem', { name: 'Image 1' })).toHaveClass('Mui-selected');
+    expect(screen.getAllByRole('menuitem')).toHaveLength(3);
+    expect(screen.getByRole('menuitem', { name: 'Canvas 2' })).toHaveClass('Mui-selected');
   });
 
-  it('should call the onClick handler of a list item', async () => {
+  it('updates the selected canvas in the store when a list item is clicked', async () => {
     const user = userEvent.setup();
-    createWrapper({ setCanvas });
-    await user.click(screen.getByRole('menuitem', { name: 'Image 2' }));
+    const { store } = renderList();
+    const [windowId] = store.getState().workspace.windowIds;
 
-    expect(setCanvas).toHaveBeenCalledWith('xyz', 'https://purl.stanford.edu/rz176rt6531/iiif/canvas/rz176rt6531_1');
+    await user.click(screen.getByRole('menuitem', { name: 'Canvas 3' }));
+
+    expect(store.getState().windows[windowId].canvasId).toBe(thirdCanvasId);
+    expect(screen.getByRole('menuitem', { name: 'Canvas 3' })).toHaveClass('Mui-selected');
   });
 });
