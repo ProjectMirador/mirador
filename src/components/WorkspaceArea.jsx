@@ -7,6 +7,7 @@ import Workspace from '../containers/Workspace';
 import WorkspaceAdd from '../containers/WorkspaceAdd';
 import BackgroundPluginArea from '../containers/BackgroundPluginArea';
 import ns from '../config/css-ns';
+import { useRef } from 'react';
 
 const Root = styled('div', { name: 'WorkspaceArea', slot: 'root' })(({ theme }) => ({
   background: darken(theme.palette.shades.light, 0.1),
@@ -45,12 +46,15 @@ export function WorkspaceArea({
   // eslint-disable-next-line prefer-rest-params
   const ownerState = arguments[0];
 
+  const internalRef = useRef(null);
+  const viewerRef = areaRef || internalRef;
+
   return (
     <Root ownerState={ownerState}>
       {isWorkspaceControlPanelVisible && <WorkspaceControlPanel variant={controlPanelVariant} />}
-      <ViewerArea className={ns('viewer')} lang={lang} aria-label={t('workspace')} {...(areaRef ? { ref: areaRef } : {})}>
+      <ViewerArea className={ns('viewer')} lang={lang} aria-label={t('workspace')} ref={viewerRef}>
         {isWorkspaceAddVisible ? <WorkspaceAdd /> : <Workspace />}
-        <ErrorDialog />
+        <ErrorDialog container={() => viewerRef.current} />
         <BackgroundPluginArea />
       </ViewerArea>
     </Root>
