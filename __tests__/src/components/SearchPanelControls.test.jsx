@@ -1,4 +1,4 @@
-import { act, render, screen } from '@tests/utils/test-utils';
+import { act, render, screen, waitFor } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { autocompleteMock } from '@tests/mocks/autocompleteMock';
@@ -141,13 +141,21 @@ describe.each([
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
-  it('endAdornment has a CircularProgress indicator when the current search is fetching', () => {
+  it('endAdornment has a CircularProgress indicator when the current search is fetching', async () => {
+    server.use(
+      http.get(defaultSearchId, async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 50);
+        });
+        return HttpResponse.json(emptySearchResponse(`${defaultSearchId}?q=foo`));
+      }),
+    );
+
     renderControls({
-      data: { [`${defaultSearchId}?q=foo`]: { isFetching: true } },
       query: 'foo',
     });
 
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument();
   });
 
   it('form change and submission triggers a search action', async () => {
@@ -197,14 +205,21 @@ describe.each([
   });
 
   describe('input', () => {
-    it('has the query prop as the input value on initial render', () => {
+    it('has the query prop as the input value on initial render', async () => {
       renderControls({ query: 'Wolpertinger' });
       expect(screen.getByRole('combobox')).toHaveValue('Wolpertinger');
+      await waitFor(() => {
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+      });
     });
 
-    it('clears the local search state/input when the incoming query prop has been cleared', () => {
+    it('clears the local search state/input when the incoming query prop has been cleared', async () => {
       const { companionWindowId, store, windowId } = renderControls({ query: 'Wolpertinger' });
       expect(screen.getByRole('combobox')).toHaveValue('Wolpertinger');
+
+      await waitFor(() => {
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+      });
 
       act(() => {
         store.dispatch(removeSearch(windowId, companionWindowId));
