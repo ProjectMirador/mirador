@@ -1,28 +1,16 @@
 import { expect, it } from 'vitest';
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { setupIntegrationTestViewer } from '@tests/utils/test-utils';
-import config from '../mirador-configs/single-van-gogh';
+import config, { annotatedManifests, manifestTitle, mockAnnotatedManifest } from '../mirador-configs/annotated-manifest';
 
-describe('Window actions', () => {
+describe.each(annotatedManifests)('Window actions (%s)', (_version, manifest, annotations) => {
+  beforeEach(() => mockAnnotatedManifest(manifest, annotations));
   setupIntegrationTestViewer(config);
 
-  it('Closes a Mirador window', async () => {
-    expect(
-      await screen.findByRole('region', {
-        name: /Window: Cambridge, Corpus Christi College, MS 640: Antiphoner Leaf/i,
-      }),
-    ).toBeInTheDocument();
-    const closeButton = screen.getByRole('button', { name: /Close window/i });
-    fireEvent.click(closeButton);
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('region', {
-          name: /Window: Cambridge, Corpus Christi College, MS 640: Antiphoner Leaf/i,
-        }),
-      ).not.toBeInTheDocument(),
-    );
+  it('closes a Mirador window', async () => {
+    const window = await screen.findByRole('region', { name: `Window: ${manifestTitle}` });
+    fireEvent.click(within(window).getByRole('button', { name: /Close window/i }));
 
-    // No windows should be present
-    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('region')).not.toBeInTheDocument());
   });
 });
