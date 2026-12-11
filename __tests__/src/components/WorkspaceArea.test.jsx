@@ -52,4 +52,31 @@ describe('WorkspaceArea', () => {
       expect(within(screen.getByRole('main')).getByRole('button', { name: 'Add resource' })).toBeInTheDocument();
     });
   });
+  it('scopes ErrorDialog to the viewer area without blocking external elements or the control panel', () => {
+    render(
+      <div>
+        <div data-testid="host-page-content">Outside Mirador</div>
+        <DndProvider backend={TestBackend}>
+          <WorkspaceArea isWorkspaceControlPanelVisible classes={{}} lang="en" />
+        </DndProvider>
+      </div>,
+      {
+        preloadedState: {
+          errors: {
+            items: ['err-1'],
+            'err-1': { id: 'err-1', message: 'Failed to load resource' },
+          },
+        },
+      },
+    );
+
+    const dialog = screen.getByRole('dialog');
+    // eslint-disable-next-line testing-library/no-node-access
+    const viewerArea = document.querySelector('main.mirador-viewer');
+
+    expect(viewerArea).toContainElement(dialog);
+    expect(dialog).toHaveTextContent('Failed to load resource');
+    expect(screen.getByTestId('host-page-content')).not.toHaveAttribute('aria-hidden');
+    expect(screen.getByRole('button', { name: 'Workspace settings' })).not.toHaveAttribute('aria-hidden');
+  });
 });
