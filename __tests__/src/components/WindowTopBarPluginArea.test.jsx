@@ -1,5 +1,5 @@
 import { render, screen } from '@tests/utils/test-utils';
-import { WindowTopBarPluginArea } from '@src/components/WindowTopBarPluginArea';
+import WindowTopBarPluginArea from '@src/containers/WindowTopBarPluginArea';
 import { usePlugins } from '@src/extend/usePlugins';
 
 vi.mock('../../../src/extend/usePlugins');
