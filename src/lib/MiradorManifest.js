@@ -25,10 +25,18 @@ export default class MiradorManifest {
         if (prop in target) {
           return target[prop];
         }
-        console.log(prop);
-        return target.manifest[prop];
+
+        if (prop in target.manifest) {
+          return target.manifest[prop];
+        }
+
+        return target[prop];
       },
     });
+  }
+
+  get __jsonld() {
+    return this.json;
   }
 
   // TODO:
