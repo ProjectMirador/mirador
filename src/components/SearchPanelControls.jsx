@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { styled } from '@mui/material/styles';
 import deburr from 'lodash/deburr';
@@ -10,6 +10,10 @@ import TextField from '@mui/material/TextField';
 import InputAdornment from '@mui/material/InputAdornment';
 import SearchIcon from '@mui/icons-material/SearchSharp';
 import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
+import { useContentSearch, useGetIiifContentAutocompleteQuery } from '../state/api/iiifContentSearchApiSlice';
+import * as actions from '../state/actions';
+import { getManifestAutocompleteService } from '../state/selectors';
 import MiradorMenuButton from '../containers/MiradorMenuButton';
 import SearchPanelNavigation from '../containers/SearchPanelNavigation';
 
@@ -24,31 +28,31 @@ const StyledForm = styled('form', { name: 'SearchPanelControls', slot: 'form' })
 const getMatch = (option) => (isObject(option) ? option.match : option);
 
 /** */
-export function SearchPanelControls({
-  autocompleteService = undefined,
-  companionWindowId,
-  fetchSearch,
-  query = '',
-  searchIsFetching = false,
-  searchService,
-  windowId,
-}) {
+export function SearchPanelControls({ companionWindowId, windowId }) {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
+
+  const { isFetching: searchIsFetching, query, searchService } = useContentSearch(windowId, companionWindowId);
+  const autocompleteService = useSelector((state) => getManifestAutocompleteService(state, { windowId }));
+
   const [input, setInput] = useState(query);
-  const [search, setSearch] = useState(query);
-  const [suggestions, setSuggestions] = useState([]);
+  const [autocompleteQuery, setAutocompleteQuery] = useState('');
 
   useEffect(() => {
     setInput(query);
-    setSearch(query);
-    setSuggestions([]);
+    setAutocompleteQuery('');
   }, [query]);
 
-  useEffect(() => {
-    if (search && search !== '' && searchService) {
-      fetchSearch(windowId, companionWindowId, `${searchService.id}?${new URLSearchParams({ q: search })}`, search);
-    }
-  }, [search, searchService, companionWindowId, fetchSearch, windowId]);
+  const { data: autocompleteData } = useGetIiifContentAutocompleteQuery(
+    { endpoint: autocompleteService?.id, query: autocompleteQuery },
+    { skip: !autocompleteService?.id || !autocompleteQuery },
+  );
+
+  const suggestions = autocompleteData?.terms || [];
+
+  const updateAutocomplete = useDebouncedCallback((value) => {
+    setAutocompleteQuery(value);
+  }, 500);
 
   /** */
   const handleChange = (event, value, reason) => {
@@ -58,29 +62,23 @@ export function SearchPanelControls({
       return;
     }
     setInput(value);
-    setSuggestions([]);
 
     if (value) {
-      fetchAutocomplete(value);
+      updateAutocomplete(value);
+    } else {
+      updateAutocomplete.cancel();
+      setAutocompleteQuery('');
     }
   };
 
   /** */
-  const fetchAutocomplete = useDebouncedCallback(
-    useCallback(() => {
-      if (!autocompleteService) return;
-      if (!input) return;
-
-      fetch(`${autocompleteService.id}?${new URLSearchParams({ q: input })}`)
-        .then((response) => response.json())
-        .then(receiveAutocomplete);
-    }, [autocompleteService, input]),
-    500,
-  );
-
-  /** */
-  const receiveAutocomplete = (json) => {
-    setSuggestions(json.terms);
+  const triggerSearch = (nextQuery) => {
+    if (!nextQuery || !searchService) return;
+    updateAutocomplete.cancel();
+    setAutocompleteQuery('');
+    dispatch(
+      actions.fetchSearch(windowId, companionWindowId, `${searchService.id}?${new URLSearchParams({ q: nextQuery })}`, nextQuery),
+    );
   };
 
   /** */
@@ -91,13 +89,15 @@ export function SearchPanelControls({
       event.preventDefault();
     }
 
-    setSearch(input);
+    triggerSearch(input);
   };
 
   /** */
-  const selectItem = (_event, selectedItem, _reason) => {
-    if (selectedItem && getMatch(selectedItem)) {
-      setSearch(getMatch(selectedItem));
+  const selectItem = (_event, selectedItem) => {
+    const match = selectedItem && getMatch(selectedItem);
+    if (match) {
+      setInput(match);
+      triggerSearch(match);
     }
   };
 
@@ -161,15 +161,6 @@ export function SearchPanelControls({
 }
 
 SearchPanelControls.propTypes = {
-  autocompleteService: PropTypes.shape({
-    id: PropTypes.string,
-  }),
   companionWindowId: PropTypes.string.isRequired,
-  fetchSearch: PropTypes.func.isRequired,
-  query: PropTypes.string,
-  searchIsFetching: PropTypes.bool,
-  searchService: PropTypes.shape({
-    id: PropTypes.string,
-  }).isRequired,
   windowId: PropTypes.string.isRequired,
 };

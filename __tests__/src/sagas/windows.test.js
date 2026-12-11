@@ -13,8 +13,6 @@ import {
   getElasticLayout,
   getWindow,
   getCanvasGrouping,
-  getSelectedContentSearchAnnotationIds,
-  getSortedSearchAnnotationsForCompanionWindow,
   getVisibleCanvasIds,
   getCanvasForAnnotation,
   getCanvases,
@@ -29,7 +27,6 @@ import {
   setWindowStartingCanvas,
   getAnnotationsBySearch,
   updateVisibleCanvases,
-  setCanvasOfFirstSearchResult,
   setCanvasforSelectedAnnotation,
   panToFocusedWindow,
   setCurrentAnnotationsOnCurrentCanvas,
@@ -40,6 +37,7 @@ import {
 import fixture from '../../fixtures/version-2/019.json';
 import fixtureV3 from '../../fixtures/version-3/019.json';
 import collectionFixture from '../../fixtures/version-2/collection.json';
+import { iiifContentSearchApiSlice } from '@src/state/api/iiifContentSearchApiSlice';
 
 describe('window-level sagas', () => {
   describe('fetchWindowManifest', () => {
@@ -427,15 +425,19 @@ describe('window-level sagas', () => {
   });
 
   describe('getAnnotationsBySearch', () => {
+    const searchUrl = 'http://example.com/search';
+    const searchContext = 'http://iiif.io/api/search/1/context.json';
+    const searchProfile = 'http://iiif.io/api/search/1/search';
+
     const state = {
-      searches: {
-        abc123: {
-          cwid: {
+      [iiifContentSearchApiSlice.reducerPath]: {
+        queries: {
+          [`getIiifContentSearch({"endpoint":"${searchUrl}","query":"x"})`]: {
             data: {
-              'search?q=x': {
-                isFetching: false,
-                json: {
-                  '@id': 'search?q=x',
+              pageParams: [undefined],
+              pages: [
+                {
+                  '@id': `${searchUrl}?q=x`,
                   '@type': 'sc:AnnotationList',
                   resources: [
                     { '@id': 'anno1', '@type': 'oa:Annotation', on: 'canvasA#xywh=0,0,10,10' },
@@ -443,10 +445,29 @@ describe('window-level sagas', () => {
                     { '@id': 'anno3', '@type': 'oa:Annotation', on: 'canvasB#xywh=20,20,10,10' },
                   ],
                 },
-              },
+              ],
             },
+            status: 'fulfilled',
           },
         },
+      },
+      manifests: {
+        manifest1: {
+          json: {
+            '@context': 'http://iiif.io',
+            '@id': 'manifest1',
+            '@type': 'sc:Manifest',
+            service: [{ '@context': searchContext, '@id': searchUrl, profile: searchProfile }],
+          },
+        },
+      },
+      searches: {
+        abc123: {
+          cwid: { query: 'x' },
+        },
+      },
+      windows: {
+        abc123: { manifestId: 'manifest1' },
       },
     };
 
@@ -550,64 +571,6 @@ describe('window-level sagas', () => {
         ])
         .put({ type: 'expectedThunk' })
         .run();
-    });
-  });
-
-  describe('setCanvasOfFirstSearchResult', () => {
-    it('updates the current canvas', () => {
-      const companionWindowId = 'x';
-      const windowId = 'y';
-      const action = {
-        companionWindowId,
-        type: ActionTypes.RECEIVE_SEARCH,
-        windowId,
-      };
-
-      return expectSaga(setCanvasOfFirstSearchResult, action)
-        .provide([
-          [select(getWindowConfig, { windowId }), { switchCanvasOnSearch: true }],
-          [select(getSelectedContentSearchAnnotationIds, { companionWindowId, windowId }), []],
-          [select(getSortedSearchAnnotationsForCompanionWindow, { companionWindowId, windowId }), [{ id: 'a' }, { id: 'b' }]],
-        ])
-        .put({
-          annotationId: 'a',
-          type: 'mirador/SELECT_ANNOTATION',
-          windowId: 'y',
-        })
-        .run();
-    });
-
-    it('does nothing if a search annotation is already selected', () => {
-      const companionWindowId = 'x';
-      const windowId = 'y';
-      const action = {
-        companionWindowId,
-        type: ActionTypes.RECEIVE_SEARCH,
-        windowId,
-      };
-
-      return expectSaga(setCanvasOfFirstSearchResult, action)
-        .provide([
-          [select(getWindowConfig, { windowId }), { switchCanvasOnSearch: true }],
-          [select(getSelectedContentSearchAnnotationIds, { companionWindowId, windowId }), ['y']],
-        ])
-        .run()
-        .then(({ allEffects }) => allEffects.length === 0);
-    });
-
-    it('does nothing if canvas switching for searches is disabled', () => {
-      const companionWindowId = 'x';
-      const windowId = 'y';
-      const action = {
-        companionWindowId,
-        type: ActionTypes.RECEIVE_SEARCH,
-        windowId,
-      };
-
-      return expectSaga(setCanvasOfFirstSearchResult, action)
-        .provide([[select(getWindowConfig, { windowId }), { switchCanvasOnSearch: false }]])
-        .run()
-        .then(({ allEffects }) => allEffects.length === 0);
     });
   });
 

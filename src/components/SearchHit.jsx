@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo } from 'react';
 import { useEffectEvent } from 'use-effect-event';
 import PropTypes from 'prop-types';
+import { useDispatch, useSelector } from 'react-redux';
 import Button from '@mui/material/Button';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
@@ -9,11 +10,19 @@ import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import { styled } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
+import classNames from 'classnames';
+import * as actions from '../state/actions';
+import { useContentSearch } from '../state/api/iiifContentSearchApiSlice';
+import {
+  getCanvasLabel,
+  getSelectedAnnotationId,
+  getSelectedContentSearchAnnotationIds,
+  getVisibleCanvasIds,
+} from '../state/selectors';
 import SanitizedHtml from '../containers/SanitizedHtml';
 import TruncatedHit from '../lib/TruncatedHit';
 import { ScrollTo } from './ScrollTo';
 import ns from '../config/css-ns';
-import classNames from 'classnames';
 
 const Root = styled(ListItem, { name: 'SearchHit', slot: 'root' })(({ ownerState, theme }) => ({
   '&.Mui-focused': {
@@ -64,29 +73,42 @@ ButtonUnlessSelected.propTypes = {
 /** */
 // eslint-disable-next-line complexity
 export function SearchHit({
-  adjacent = false,
-  annotation = undefined,
   annotationId = undefined,
-  annotationLabel = undefined,
   announcer = undefined,
-  canvasLabel = undefined,
   companionWindowId = undefined,
   containerRef = undefined,
   focused = false,
   hit = undefined,
   index = undefined,
-  selectAnnotation = () => {},
-  selected = false,
   showDetails = () => {},
   total = undefined,
   windowId,
-  windowSelected = false,
 }) {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
+  const { annotationsById } = useContentSearch(windowId, companionWindowId);
+
+  const realAnnoId = annotationId || hit?.annotations?.[0];
+  const { annotation, annotationLabel } = annotationsById[realAnnoId] || {};
+  const selectedCanvasIds = useSelector((state) => getVisibleCanvasIds(state, { windowId }));
+  const selectedContentSearchAnnotationsIds = useSelector((state) =>
+    getSelectedContentSearchAnnotationIds(state, { companionWindowId, windowId }),
+  );
+  const windowSelectedAnnotationId = useSelector((state) => getSelectedAnnotationId(state, { windowId }));
+  const canvasLabel = useSelector((state) =>
+    annotation ? getCanvasLabel(state, { canvasId: annotation.targetId, windowId }) : undefined,
+  );
+
+  const allAnnoIds = [annotationId, ...(hit?.annotations || [])];
+  const adjacent = selectedCanvasIds.includes(annotation?.targetId);
+  const selected = Boolean(selectedContentSearchAnnotationsIds[0] && allAnnoIds.includes(selectedContentSearchAnnotationsIds[0]));
+  const windowSelected = Boolean(windowSelectedAnnotationId && allAnnoIds.includes(windowSelectedAnnotationId));
 
   /** */
   const handleClick = () => {
-    if (annotation && annotationId) selectAnnotation(annotationId);
+    if (annotation && realAnnoId) {
+      dispatch(actions.selectAnnotation(windowId, realAnnoId));
+    }
   };
 
   const truncatedHit = useMemo(() => hit && new TruncatedHit(hit, annotation), [hit, annotation]);
@@ -110,12 +132,13 @@ export function SearchHit({
     );
   });
 
+  const hasAnnotation = Boolean(annotation);
   useEffect(() => {
-    if (selected) {
+    if (selected && (!companionWindowId || hasAnnotation)) {
       announceHit();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
+  }, [selected, hasAnnotation]);
 
   const canvasLabelHtmlId = useId();
 
@@ -203,15 +226,8 @@ export function SearchHit({
 }
 
 SearchHit.propTypes = {
-  adjacent: PropTypes.bool,
-  annotation: PropTypes.shape({
-    chars: PropTypes.string,
-    targetId: PropTypes.string,
-  }),
   annotationId: PropTypes.string,
-  annotationLabel: PropTypes.string,
   announcer: PropTypes.func,
-  canvasLabel: PropTypes.string,
   companionWindowId: PropTypes.string,
   containerRef: PropTypes.oneOfType([PropTypes.func, PropTypes.shape({ current: PropTypes.instanceOf(Element) })]),
   focused: PropTypes.bool,
@@ -221,10 +237,7 @@ SearchHit.propTypes = {
     match: PropTypes.string,
   }),
   index: PropTypes.number,
-  selectAnnotation: PropTypes.func,
-  selected: PropTypes.bool,
   showDetails: PropTypes.func,
   total: PropTypes.number,
   windowId: PropTypes.string.isRequired,
-  windowSelected: PropTypes.bool,
 };

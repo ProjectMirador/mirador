@@ -17,11 +17,6 @@ describe('search reducer', () => {
     ).toEqual({
       foo: {
         abc123: {
-          data: {
-            'search?page=1': {
-              isFetching: true,
-            },
-          },
           query: 'search terms',
           selectedContentSearchAnnotationIds: [],
         },
@@ -34,11 +29,6 @@ describe('search reducer', () => {
         {
           foo: {
             abc123: {
-              data: {
-                'search?page=xyz': {
-                  json: {},
-                },
-              },
               query: 'initial search terms',
             },
           },
@@ -54,11 +44,6 @@ describe('search reducer', () => {
     ).toEqual({
       foo: {
         abc123: {
-          data: {
-            'search?page=1': {
-              isFetching: true,
-            },
-          },
           query: 'search terms',
           selectedContentSearchAnnotationIds: [],
         },
@@ -71,11 +56,6 @@ describe('search reducer', () => {
         {
           foo: {
             abc123: {
-              data: {
-                'search?page=xyz': {
-                  json: {},
-                },
-              },
               query: 'initial search terms',
               selectedContentSearchAnnotationIds: ['annotationFromThePreviousQuery'],
             },
@@ -97,11 +77,6 @@ describe('search reducer', () => {
         {
           foo: {
             abc123: {
-              data: {
-                'search?page=1': {
-                  json: {},
-                },
-              },
               query: 'search terms',
               selectedContentSearchAnnotationIds: ['annotationFromPageOne'],
             },
@@ -116,82 +91,6 @@ describe('search reducer', () => {
         },
       ).foo.abc123.selectedContentSearchAnnotationIds,
     ).toEqual(['annotationFromPageOne']);
-  });
-  it('should handle RECEIVE_SEARCH', () => {
-    expect(
-      searchesReducer(
-        {
-          foo: {
-            abc123: {
-              data: {
-                'search?page=1': {
-                  isFetching: true,
-                },
-              },
-              query: 'search terms',
-            },
-          },
-        },
-        {
-          companionWindowId: 'abc123',
-          searchId: 'search?page=1',
-          searchJson: {
-            content: 'anno stuff',
-          },
-          type: ActionTypes.RECEIVE_SEARCH,
-          windowId: 'foo',
-        },
-      ),
-    ).toMatchObject({
-      foo: {
-        abc123: {
-          data: {
-            'search?page=1': {
-              isFetching: false,
-              json: {},
-            },
-          },
-          query: 'search terms',
-        },
-      },
-    });
-  });
-  it('should handle RECEIVE_SEARCH_FAILURE', () => {
-    expect(
-      searchesReducer(
-        {
-          foo: {
-            abc123: {
-              data: {
-                'search?page=1': {
-                  isFetching: true,
-                },
-              },
-              query: 'search terms',
-            },
-          },
-        },
-        {
-          companionWindowId: 'abc123',
-          error: "This institution didn't enable CORS.",
-          searchId: 'search?page=1',
-          type: ActionTypes.RECEIVE_SEARCH_FAILURE,
-          windowId: 'foo',
-        },
-      ),
-    ).toEqual({
-      foo: {
-        abc123: {
-          data: {
-            'search?page=1': {
-              error: "This institution didn't enable CORS.",
-              isFetching: false,
-            },
-          },
-          query: 'search terms',
-        },
-      },
-    });
   });
 
   it('should handle REMOVE_SEARCH', () => {
@@ -279,27 +178,19 @@ describe('search reducer', () => {
   });
   it('handles SELECT_ANNOTATION using selectedContentSearchAnnotationIds for relevant searches', () => {
     const irrelevantSearch = {
-      data: {
-        blah: { json: { resources: [{ '@id': 'not the id' }] } },
+      def456: {
+        selectedContentSearchAnnotationIds: ['not the id'],
       },
-      selectedContentSearchAnnotationIds: ['not the id'],
     };
 
     expect(
       searchesReducer(
         {
+          bar: irrelevantSearch,
           foo: {
             abc123: {
-              data: {
-                'search?page=xyz': {
-                  json: {
-                    resources: [{ '@id': 'someAnnotationId' }],
-                  },
-                },
-              },
               selectedContentSearchAnnotationIds: ['whatever'],
             },
-            irrelevantSearch,
           },
         },
         {
@@ -309,18 +200,11 @@ describe('search reducer', () => {
         },
       ),
     ).toEqual({
+      bar: irrelevantSearch,
       foo: {
         abc123: {
-          data: {
-            'search?page=xyz': {
-              json: {
-                resources: [{ '@id': 'someAnnotationId' }],
-              },
-            },
-          },
           selectedContentSearchAnnotationIds: ['someAnnotationId'],
         },
-        irrelevantSearch,
       },
     });
   });
