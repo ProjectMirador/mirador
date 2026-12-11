@@ -1,14 +1,10 @@
 import { render, screen } from '@tests/utils/test-utils';
-import { SidebarIndexItem } from '@src/components/SidebarIndexItem';
-
-/** */
-function createWrapper(props) {
-  return render(<SidebarIndexItem label="yolo" classes={{}} {...props} />);
-}
+import SidebarIndexItem from '@src/containers/SidebarIndexItem';
 
 describe('SidebarIndexItem', () => {
-  it('creates Typography with a canvas label', () => {
-    createWrapper();
-    expect(screen.getByText('yolo')).toBeInTheDocument();
+  it('renders the supplied canvas label', () => {
+    render(<SidebarIndexItem label="Folio 12r" />);
+
+    expect(screen.getByText('Folio 12r')).toBeInTheDocument();
   });
 });
