@@ -8,7 +8,14 @@ import { getSequenceTreeStructure } from './sequences';
 
 /** */
 function rangeContainsCanvasId(range, canvasId) {
-  const canvasIds = range.getCanvasIds();
+  if (!range?.items) return false;
+  const canvasIds = range.items
+    .map((item) => {
+      if (item.type === 'Canvas') return item.id;
+      if (item.type === 'SpecificResource' && item.source.type === 'Canvas') return item.source.id;
+      return undefined;
+    })
+    .filter(Boolean);
   for (let i = 0; i < canvasIds.length; i += 1) {
     if (Utils.normalisedUrlsMatch(canvasIds[i], canvasId)) {
       return true;
@@ -18,23 +25,20 @@ function rangeContainsCanvasId(range, canvasId) {
 }
 
 /** */
-function getVisibleNodeIdsInSubTree(node, canvasIds, parentIds = []) {
+function getVisibleNodesInSubTree(node, canvasIds, parentIds = []) {
   const result = [];
-  const nodeContainsVisibleCanvas = canvasIds.some((canvasId) => rangeContainsCanvasId(node.data, canvasId));
-  const subTreeVisibleNodeIds = (node.nodes ?? []).flatMap((child) =>
-    getVisibleNodeIdsInSubTree(child, canvasIds, [...parentIds, node.data.id || node.id]),
+  const nodeContainsVisibleCanvas = canvasIds.some((canvasId) => rangeContainsCanvasId(node, canvasId));
+  const subTreeVisibleNodeIds = (node.items ?? []).flatMap((child) =>
+    getVisibleNodesInSubTree(child, canvasIds, [...parentIds, node.id]),
   );
-
-  // ignore placeholder root notes from IIIF v3 structures
-  if (!node.data.id && node.id === '0' && node.label === 'root') return subTreeVisibleNodeIds;
 
   result.push(...subTreeVisibleNodeIds);
   if (nodeContainsVisibleCanvas || subTreeVisibleNodeIds.length > 0) {
     result.push({
       containsVisibleCanvas: nodeContainsVisibleCanvas,
       descendantsContainVisibleCanvas: subTreeVisibleNodeIds.length > 0,
-      id: node.data.id || node.id,
-      leaf: node.nodes.length === 0,
+      id: node.id,
+      leaf: (node.items ?? []).length === 0,
       parentIds: parentIds,
     });
   }
@@ -44,7 +48,7 @@ function getVisibleNodeIdsInSubTree(node, canvasIds, parentIds = []) {
 /** */
 const getVisibleLeafAndBranchNodeIds = createSelector([getSequenceTreeStructure, getVisibleCanvasIds], (tree, canvasIds) => {
   if (canvasIds.length === 0 || !tree) return [];
-  return getVisibleNodeIdsInSubTree(tree, canvasIds);
+  return getVisibleNodesInSubTree(tree, canvasIds);
 });
 
 /**
@@ -132,5 +136,5 @@ export function getNodeIdToScrollTo(state, { ...args }) {
  * @returns {string}
  */
 export const getDefaultSidebarVariant = createSelector([getSequenceTreeStructure], (tree) =>
-  tree && tree.nodes && tree.nodes.length > 0 ? 'tableOfContents' : 'item',
+  tree?.type === 'Range' ? 'tableOfContents' : 'item',
 );

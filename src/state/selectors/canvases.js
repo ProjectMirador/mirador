@@ -145,10 +145,9 @@ export const getPreviousCanvasGrouping = createSelector([getCanvasGroupings, get
  * @param {string} props.manifestId
  * @returns {string|number}
  */
-export const getCanvasLabel = createSelector(
-  [getCanvas, getManifestLocale],
-  (canvas, locale) => canvas && (canvas.getLabel().length > 0 ? canvas.getLabel().getValue(locale) : String(canvas.index + 1)),
-);
+export const getCanvasLabel = createSelector([getCanvas, getManifestLocale], (canvas, locale) => {
+  return canvas && (canvas.getLabel().length > 0 ? canvas.getLabel().getValue(locale) : String(canvas.index + 1));
+});
 
 /**
  * Return canvas metadata in a label / value structure
@@ -160,11 +159,11 @@ export const getCanvasLabel = createSelector(
  */
 export const getCanvasMetadata = createSelector(
   [getCanvas, getManifestLocale],
-  (canvas, locale) => canvas && getDestructuredMetadata(canvas, locale),
+  (canvas, locale) => canvas && getDestructuredMetadata(canvas.__jsonld, locale),
 );
 
 /**
- * Return the canvas summary (IIIF v3) or description (IIIF v2) in the current locale.
+ * Return the canvas summary in the current locale.
  * @param {object} state
  * @param {object} props
  * @param {string} props.canvasId
@@ -172,7 +171,7 @@ export const getCanvasMetadata = createSelector(
  * @returns {string|null|undefined}
  */
 export const getCanvasDescription = createSelector([getCanvas, getManifestLocale], (canvas, locale) => {
-  const summary = canvas && (canvas.getProperty('summary') || canvas.getProperty('description'));
+  const summary = canvas && canvas.getProperty('summary');
 
   return summary && PropertyValue.parse(summary, locale).getValue(locale);
 });

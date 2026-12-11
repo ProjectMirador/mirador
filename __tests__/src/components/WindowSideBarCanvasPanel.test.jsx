@@ -13,10 +13,7 @@ function createWrapper(props) {
   let sequences;
 
   if (props.multipleSequences) {
-    sequences = [
-      { getLabel: () => ({ getValue: () => undefined }), id: 'a', label: 'seq1' },
-      { getLabel: () => ({ getValue: () => undefined }), id: 'b', label: 'seq2' },
-    ];
+    sequences = [{ id: 'a' }, { id: 'b' }];
   } else {
     sequences = new MiradorManifest(manifestJson).getSequences();
   }

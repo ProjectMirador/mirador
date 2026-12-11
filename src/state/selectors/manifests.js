@@ -1,5 +1,6 @@
 import { createSelector } from 'reselect';
-import { PropertyValue, Resource } from 'manifesto.js';
+import { Resource } from 'manifesto.js';
+import { getValue } from '@iiif/helpers';
 import asArray from '../../lib/asArray';
 import { EMPTY_ARRAY } from './utils';
 import { getCompanionWindowLocale } from './companionWindows';
@@ -16,7 +17,8 @@ const getManifestJson = createSelector(
 /** */
 export const getLocale = createSelector(
   [getCompanionWindowLocale, getConfig, (state, { locale }) => locale],
-  (companionWindowLocale, config = {}, locale) => locale || companionWindowLocale || config.language || config.fallbackLanguages,
+  (companionWindowLocale, config = {}, locale) =>
+    locale || companionWindowLocale || config.language || config.fallbackLanguages || 'en',
 );
 
 const defaultManifestStatus = Object.freeze({ missing: true });
@@ -60,15 +62,11 @@ export const getManifestoInstance = createSelector(getManifestJson, (manifestJso
   }
 });
 
-export const getManifestLocale = createSelector(
-  [getManifestoInstance, getLocale],
-  (manifest, locale) =>
-    locale ?? (manifest && manifest.options && manifest.options.locale && manifest.options.locale.replace(/-.*$/, '')),
-);
+export const getManifestLocale = getLocale;
 
 /** */
 function getProperty(property) {
-  return createSelector([getManifestoInstance], (manifest) => manifest && manifest.getProperty(property));
+  return createSelector([getManifestoInstance], (manifest) => manifest && manifest.json[property]);
 }
 
 /**
@@ -79,9 +77,8 @@ function getProperty(property) {
  * @param {string} props.windowId
  * @returns {string|null}
  */
-export const getManifestProviderName = createSelector(
-  [getProperty('provider'), getManifestLocale],
-  (provider, locale) => provider && provider[0].label && PropertyValue.parse(provider[0].label).getValue(locale),
+export const getManifestProviderName = createSelector([getProperty('provider'), getManifestLocale], (provider, locale) =>
+  getValue(provider?.[0]?.label, { language: locale, defaultText: null }),
 );
 
 /**
@@ -107,10 +104,7 @@ export const getProviderLogo = createSelector(
  * @param {object} props
  * @returns {string|null}
  */
-export const getManifestLogo = createSelector(
-  [getManifestoInstance, getProviderLogo],
-  (manifest, v3logo) => v3logo || (manifest && manifest.getLogo()),
-);
+export const getManifestLogo = getProviderLogo;
 
 /**
  * Return the IIIF v3 homepage of a manifest or null.
@@ -125,8 +119,8 @@ export const getManifestHomepage = createSelector(
   (homepages, locale) =>
     homepages &&
     asArray(homepages).map((homepage) => ({
-      label: PropertyValue.parse(homepage.label).getValue(locale),
-      value: homepage.id || homepage['@id'],
+      label: getValue(homepage.label, { language: locale }),
+      value: homepage.id,
     })),
 );
 
@@ -142,8 +136,8 @@ export const getManifestRenderings = createSelector(
   [getManifestoInstance, getManifestLocale],
   (manifest, locale) =>
     manifest &&
-    manifest.getRenderings().map((rendering) => ({
-      label: rendering.getLabel().getValue(locale),
+    asArray(manifest.json.rendering).map((rendering) => ({
+      label: getValue(rendering.label, { language: locale }),
       value: rendering.id,
     })),
 );
@@ -162,8 +156,8 @@ export const getManifestSeeAlso = createSelector(
     seeAlso &&
     asArray(seeAlso).map((related) => ({
       format: related.format,
-      label: PropertyValue.parse(related.label).getValue(locale),
-      value: related.id || related['@id'],
+      label: getValue(related.label, { language: locale, defaultText: null }),
+      value: related.id,
     })),
 );
 
@@ -199,8 +193,8 @@ export const getManifestRelated = createSelector(
           }
         : {
             format: related.format,
-            label: PropertyValue.parse(related.label).getValue(locale),
-            value: related.id || related['@id'],
+            label: getValue(related.label, { language: locale, defaultText: null }),
+            value: related.id,
           },
     ),
 );
@@ -217,12 +211,22 @@ export const getRequiredStatement = createSelector(
   [getLocale, getManifestoInstance],
   (locale, manifest) =>
     manifest &&
-    asArray(manifest.getRequiredStatement()).flatMap((labelValuePair) => {
-      const values = labelValuePair?.getValues(locale) ?? [];
+    asArray(manifest.json.requiredStatement).flatMap((labelValuePair) => {
+      const miradorMultivaluedSeparator = 'MIRADOR_MULTIVALUED_SEPARATOR';
+
+      const values =
+        getValue(labelValuePair.value, { language: locale, separator: miradorMultivaluedSeparator })?.split(
+          miradorMultivaluedSeparator,
+        ) ?? [];
+
       if (!values.length) {
         return [];
       }
-      const labels = labelValuePair?.getLabels(locale) ?? [];
+      const labels =
+        getValue(labelValuePair.label, { language: locale, separator: miradorMultivaluedSeparator })?.split(
+          miradorMultivaluedSeparator,
+        ) ?? [];
+
       return Array.from({ length: Math.max(labels.length, values.length) }, (_, idx) => idx)
         .filter((idx) => values[idx])
         .map((idx) => ({
@@ -233,20 +237,16 @@ export const getRequiredStatement = createSelector(
 );
 
 /**
- * Return the IIIF v2 rights (v3) or license (v2) data from a manifest or null
+ * Return the IIIF rights (v3) data from a manifest or null
  * @param {object} state
  * @param {object} props
  * @param {string} props.manifestId
  * @param {string} props.windowId
  * @returns {string|null}
  */
-export const getRights = createSelector(
-  [getProperty('rights'), getProperty('license'), getManifestLocale],
-  (rights, license, locale) => {
-    const data = rights || license;
-    return asArray(PropertyValue.parse(data).getValues(locale));
-  },
-);
+export const getRights = createSelector([getProperty('rights'), getManifestLocale], (rights, locale) => {
+  return rights ? asArray(getValue(rights, { language: locale, defaultText: null })) : [];
+});
 
 /**
  * Return the supplied thumbnail for a manifest or null.
@@ -271,9 +271,8 @@ export const getManifestThumbnail = createSelector([getManifestoInstance, getThu
  * @param {string} props.windowId
  * @returns {string}
  */
-export const getManifestTitle = createSelector(
-  [getManifestoInstance, getManifestLocale],
-  (manifest, locale) => manifest && manifest.getLabel().getValue(locale),
+export const getManifestTitle = createSelector([getManifestoInstance, getManifestLocale], (manifest, locale) =>
+  getValue(manifest?.json?.label, { language: locale, defaultText: null }),
 );
 
 /**
@@ -284,9 +283,8 @@ export const getManifestTitle = createSelector(
  * @param {string} props.windowId
  * @return {string|null}
  */
-const getManifestSummary = createSelector(
-  [getLocale, getManifestoInstance],
-  (locale, manifest) => manifest && manifest.getSummary().getValue(locale),
+const getManifestSummary = createSelector([getLocale, getManifestoInstance], (locale, manifest) =>
+  getValue(manifest?.json?.summary, { language: locale, defaultText: null }),
 );
 
 export { getManifestSummary };
@@ -311,18 +309,22 @@ export const getManifestUrl = createSelector([getManifestoInstance], (manifest) 
  * This is a potential seam for pulling the i18n locale from
  * state and plucking out the appropriate language.
  * For now we're just getting the first.
- * @param {object} Manifesto IIIF Resource (e.g. canvas, manifest)
- * @param iiifResource
+ * @param {object} json Manifesto IIIF Resource (e.g. canvas, manifest)
+ * @param {string} locale
  * @returns {Array[Object]}
  */
-export function getDestructuredMetadata(iiifResource, locale = undefined) {
-  return (
-    iiifResource &&
-    iiifResource.getMetadata().map((labelValuePair) => ({
-      label: labelValuePair.getLabel(locale),
-      values: labelValuePair.getValues(locale),
-    }))
-  );
+export function getDestructuredMetadata(json, locale = undefined) {
+  if (!json || !json.metadata) return [];
+  const MIRADOR_SPLIT_SEPARATOR = 'MIRADOR_SPLIT_SEPARATOR';
+
+  return json.metadata.map((labelValuePair) => {
+    return {
+      label: getValue(labelValuePair.label, { language: locale, defaultText: null }),
+      values: getValue(labelValuePair.value, { language: locale, defaultText: '', separator: MIRADOR_SPLIT_SEPARATOR }).split(
+        MIRADOR_SPLIT_SEPARATOR,
+      ),
+    };
+  });
 }
 
 /**
@@ -335,22 +337,16 @@ export function getDestructuredMetadata(iiifResource, locale = undefined) {
  */
 export const getManifestMetadata = createSelector(
   [getManifestoInstance, getManifestLocale],
-  (manifest, locale) => (manifest && getDestructuredMetadata(manifest, locale)) || EMPTY_ARRAY,
+  (manifest, locale) => (manifest && getDestructuredMetadata(manifest.json, locale)) || EMPTY_ARRAY,
 );
 
 /** */
 function getLocalesForStructure(item) {
   const languages = new Set([]);
 
-  /** Extract language indicators from IIIF v2 or v3 manifests */
+  /** Extract language indicators from IIIF v3 manifests */
   const extractLanguage = (i) => {
     if (!(i && typeof i === 'object')) return;
-
-    // IIIF v2 pattern
-    if (i['@language'] && i['@value']) {
-      languages.add(i['@language']);
-      return;
-    }
 
     // IIIF v3 pattern
     Object.keys(i).forEach((key) => {
@@ -371,7 +367,7 @@ function getLocalesForStructure(item) {
 function getLocales(resource) {
   if (!resource) return [];
 
-  const metadata = resource.getProperty('metadata') || [];
+  const metadata = resource.metadata || [];
   const languages = {};
 
   for (let i = 0; i < metadata.length; i += 1) {
@@ -386,7 +382,7 @@ function getLocales(resource) {
   return Object.keys(languages);
 }
 
-export const getMetadataLocales = createSelector([getManifestoInstance], (manifest) => getLocales(manifest));
+export const getMetadataLocales = createSelector([getManifestoInstance], (manifest) => getLocales(manifest?.json));
 
 /**
  * Returns manifest search service.
@@ -397,10 +393,8 @@ export const getMetadataLocales = createSelector([getManifestoInstance], (manife
  */
 export const getManifestSearchService = createSelector([getManifestoInstance], (manifest) => {
   if (!manifest) return null;
-  const searchService =
-    manifest.getService('http://iiif.io/api/search/0/search') || manifest.getService('http://iiif.io/api/search/1/search');
-  if (searchService) return searchService;
-  return null;
+
+  return asArray(manifest.json.service).find((s) => s.type === 'SearchService1');
 });
 
 /**
@@ -411,10 +405,5 @@ export const getManifestSearchService = createSelector([getManifestoInstance], (
  * @returns {string|null}
  */
 export const getManifestAutocompleteService = createSelector([getManifestSearchService], (searchService) => {
-  const autocompleteService =
-    searchService &&
-    (searchService.getService('http://iiif.io/api/search/0/autocomplete') ||
-      searchService.getService('http://iiif.io/api/search/1/autocomplete'));
-
-  return autocompleteService && autocompleteService;
+  return asArray(searchService?.service).find((s) => s.type === 'AutoCompleteService1');
 });

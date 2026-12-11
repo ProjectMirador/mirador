@@ -27,7 +27,7 @@ export default {
   windows: [
     {
       canvasId: 'https://iiif.bodleian.ox.ac.uk/iiif/canvas/a024a538-aef3-44b3-ad11-51c6a8b04ea2.json',
-      manifestId: 'https://iiif.bodleian.ox.ac.uk/iiif/manifest/390fd0e8-9eae-475d-9564-ed916ab9035c.json',
+      manifestId: '/__tests__/fixtures/version-2/390fd0e8-9eae-475d-9564-ed916ab9035c.json',
     },
   ],
 };

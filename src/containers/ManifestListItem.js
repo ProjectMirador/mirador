@@ -21,7 +21,7 @@ const mapStateToProps = (state, { manifestId, provider }) => {
   const manifesto = getManifestoInstance(state, { manifestId });
   const isCollection = (manifesto || { isCollection: () => false }).isCollection();
 
-  const size = isCollection ? manifesto.getTotalItems() : getCanvases(state, { manifestId }).length;
+  const size = manifesto?.json?.items?.length;
   return {
     active: getWindowManifests(state).includes(manifestId),
     error: manifest.error || (!manifesto && !!manifest.json),

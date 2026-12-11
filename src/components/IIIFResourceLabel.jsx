@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
 import { getLocale } from '../state/selectors';
 import LocaleContext from '../contexts/LocaleContext';
+import { getValue } from '@iiif/helpers';
 
 /**
  * Render the contextually appropriate label for the resource
@@ -13,11 +14,11 @@ export function IIIFResourceLabel({ fallback, resource }) {
 
   if (!resource) return fallback;
 
-  const label = resource.getLabel();
+  const { label } = resource.json ?? resource.__jsonld ?? resource;
 
-  if (!label) return fallback;
+  if (!label) return fallback || resource.id;
 
-  return label.getValue(contextLocale || fallbackLocale || '') ?? (fallback || resource.id);
+  return getValue(label, { locale: contextLocale || fallbackLocale || '', default: fallback || resource.id });
 }
 
 IIIFResourceLabel.propTypes = {

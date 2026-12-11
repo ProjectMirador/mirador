@@ -21,6 +21,7 @@ function isLevel0ImageProfile(service) {
 /** */
 function isLevel2ImageProfile(service) {
   const profile = service.getProfile();
+  if (!profile) return false;
 
   if (!profile) return false;
 
@@ -282,8 +283,7 @@ class ThumbnailFactory {
     }
 
     if (resource.isManifest()) {
-      const miradorManifest = this.getMiradorManifest(resource);
-      const canvas = miradorManifest.startCanvas || miradorManifest.canvasAt(0);
+      const canvas = resource.startCanvas || resource.canvasAt(0);
       if (canvas) return this.getSourceContentResource(canvas);
 
       return undefined;

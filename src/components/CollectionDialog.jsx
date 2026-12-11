@@ -1,10 +1,12 @@
 import { useContext, useState } from 'react';
 import PropTypes from 'prop-types';
+import LocaleContext from '../contexts/LocaleContext';
 import { Button, Chip, Dialog, DialogActions, DialogTitle, Link, MenuList, MenuItem, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackSharp';
 import Skeleton from '@mui/material/Skeleton';
 import { styled } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
+import { getValue } from '@iiif/helpers';
 import asArray from '../lib/asArray';
 import LabelValueMetadata from '../containers/LabelValueMetadata';
 import CollapsibleSection from '../containers/CollapsibleSection';
@@ -67,6 +69,8 @@ export function CollectionDialog({
   windowId = null,
 }) {
   const container = useContext(WorkspaceContext);
+  const contextLocale = useContext(LocaleContext);
+
   const { t } = useTranslation();
   const [filter, setFilter] = useState(null);
 
@@ -115,12 +119,12 @@ export function CollectionDialog({
 
   const requiredStatement =
     manifest &&
-    asArray(manifest.getRequiredStatement())
-      .filter((l) => l && l.getValue())
-      .map((labelValuePair) => ({
-        label: null,
-        values: labelValuePair.getValues(),
-      }));
+    asArray(manifest.requiredStatement).map((statement) => {
+      return {
+        label: getValue(statement.label, { locale: contextLocale, default: t('attribution') }),
+        values: getValue(statement.value, { locale: contextLocale, default: '' }),
+      };
+    });
 
   const collections = manifest.getCollections();
 
@@ -164,20 +168,20 @@ export function CollectionDialog({
           </CollapsibleSection>
         </StyledCollectionMetadata>
         <StyledCollectionFilter>
-          {manifest.getTotalCollections() > 0 && (
+          {manifest.getCollections().length > 0 && (
             <Chip
               clickable
               color={currentFilter === 'collections' ? 'primary' : 'default'}
               onClick={() => setFilter('collections')}
-              label={t('totalCollections', { count: manifest.getTotalCollections() })}
+              label={t('totalCollections', { count: manifest.getCollections().length })}
             />
           )}
-          {manifest.getTotalManifests() > 0 && (
+          {manifest.getManifests().length > 0 && (
             <Chip
               clickable
               color={currentFilter === 'manifests' ? 'primary' : 'default'}
               onClick={() => setFilter('manifests')}
-              label={t('totalManifests', { count: manifest.getTotalManifests() })}
+              label={t('totalManifests', { count: manifest.getManifests().length })}
             />
           )}
         </StyledCollectionFilter>

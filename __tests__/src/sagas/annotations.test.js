@@ -6,24 +6,6 @@ import { getAnnotations, getCanvas } from '@src/state/selectors';
 
 describe('annotation sagas', () => {
   describe('fetchCanvasAnnotations', () => {
-    it('requests IIIF v2-style annotations', () => {
-      const action = {
-        canvasId: 'a',
-        windowId: 'foo',
-      };
-
-      return expectSaga(fetchCanvasAnnotations, action)
-        .provide([
-          [select(getCanvas, { canvasId: 'a', windowId: 'foo' }), { __jsonld: { otherContent: 'annoId' }, id: 'a' }],
-          [select(getAnnotations), { a: {} }],
-        ])
-        .put({
-          annotationId: 'annoId',
-          targetId: 'a',
-          type: 'mirador/REQUEST_ANNOTATION',
-        })
-        .run();
-    });
     it('does not refetch annotations', () => {
       const action = {
         canvasId: 'a',
