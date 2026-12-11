@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { setupIntegrationTestViewer, safeFindByRole } from '@tests/utils/test-utils';
 import config, {
+  annotatedManifests,
   annotationPageId,
   annotationTexts,
   canvasId,
@@ -15,8 +16,8 @@ async function openAnnotations() {
 }
 
 // TODO: convert to vitest-browser to test real 2D canvas rendering without null context2d
-describe('Annotations in Mirador', () => {
-  beforeEach(mockAnnotatedManifest);
+describe.each(annotatedManifests)('Annotations in Mirador (%s)', (_version, manifest, annotationResponse) => {
+  beforeEach(() => mockAnnotatedManifest(manifest, annotationResponse));
   setupIntegrationTestViewer(config);
 
   it('stores annotations in state by canvasId', async (context) => {
@@ -26,7 +27,7 @@ describe('Annotations in Mirador', () => {
       const { annotations } = context.miradorInstance.store.getState();
       expect(annotations[canvasId]?.[annotationPageId]).toMatchObject({
         isFetching: false,
-        json: { id: annotationPageId },
+        json: annotationResponse,
       });
     });
   });
