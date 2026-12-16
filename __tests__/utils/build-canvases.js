@@ -7,6 +7,8 @@ export function buildCanvasesV2({ count = 1, canvasOverrides = {} } = {}) {
       '@id': canvasId,
       '@type': 'sc:Canvas',
       label: canvasOverride.label ?? `Canvas ${canvasNumber}`,
+      ...(canvasOverride.width !== undefined && { width: canvasOverride.width }),
+      ...(canvasOverride.height !== undefined && { height: canvasOverride.height }),
       ...canvasItemsV2({ canvasId }),
     };
   });
@@ -23,6 +25,8 @@ export function buildCanvasesV3({ count = 1, canvasOverrides = {} } = {}) {
       label: {
         en: [canvasOverride.label ?? `Canvas ${canvasNumber}`],
       },
+      ...(canvasOverride.width !== undefined && { width: canvasOverride.width }),
+      ...(canvasOverride.height !== undefined && { height: canvasOverride.height }),
       items: canvasItemsV3({ type: canvasOverride.type, canvasId }),
       ...annotationsV3({ type: canvasOverride.type, canvasId }),
     };
