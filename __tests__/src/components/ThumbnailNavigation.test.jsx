@@ -1,36 +1,56 @@
 import { render, screen, fireEvent } from '@tests/utils/test-utils';
-import { PropTypes } from 'prop-types';
-import MiradorManifest from '@src/lib/MiradorManifest';
+import ThumbnailNavigation from '@src/containers/ThumbnailNavigation';
+import { buildManifestV2, buildManifestV3 } from '@tests/utils/build-manifest';
+import { buildMiradorState } from '@tests/utils/build-state';
 
-import { ThumbnailNavigation } from '@src/components/ThumbnailNavigation';
-import CanvasGroupings from '@src/lib/CanvasGroupings';
-import manifestJson from '../../fixtures/version-2/019.json';
-import zeroWidthFixture from '../../fixtures/version-2/zeroWidthCanvas.json';
+const buildSizedManifest = ({
+  buildManifest = buildManifestV3,
+  width = 1000,
+  height = 1500,
+  viewingDirection = 'left-to-right',
+  canvasCount = 3,
+} = {}) =>
+  buildManifest({
+    canvasCount,
+    canvasOverrides: {
+      1: { width, height },
+      2: { width, height },
+      3: { width, height },
+    },
+    viewingDirection,
+  });
 
 /**
  * create a simple wrapper for rendering our component
  */
-function Subject({ fixture = manifestJson, ...props }) {
-  return (
-    <ThumbnailNavigation
-      canvasGroupings={new CanvasGroupings(new MiradorManifest(fixture).getSequences()[0].getCanvases()).groupings()}
-      canvasIndex={1}
-      classes={{}}
-      windowId="foobar"
-      thumbnailNavigation={{ height: 150, width: 100 }}
-      position="far-bottom"
-      {...props}
-    />
-  );
+function renderThumbnailNavigation({
+  manifest = buildSizedManifest(),
+  canvasId = 'canvas-2',
+  position = 'far-bottom',
+  view = 'single',
+  windowId = 'foobar',
+  ...props
+} = {}) {
+  const preloadedState = buildMiradorState({
+    config: { thumbnailNavigation: { height: 150, width: 100 } },
+    windows: [
+      {
+        id: windowId,
+        manifest,
+        canvasId,
+        thumbnailNavigationId: 'cw-1',
+        view,
+        companionWindows: [{ id: 'cw-1', content: 'thumbnailNavigation', position }],
+      },
+    ],
+  });
+
+  return render(<ThumbnailNavigation windowId={windowId} {...props} />, { preloadedState });
 }
 
-Subject.propTypes = {
-  fixture: PropTypes.object,
-};
-
 describe('ThumbnailNavigation', () => {
-  it('renders the component', async () => {
-    render(<Subject />);
+  it('renders the component', () => {
+    renderThumbnailNavigation();
 
     expect(screen.getByRole('grid')).toBeInTheDocument();
   });
@@ -38,34 +58,37 @@ describe('ThumbnailNavigation', () => {
   it('restores focus without scrolling the page into view', () => {
     const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus');
 
-    render(<Subject />);
+    renderThumbnailNavigation();
 
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
 
     focusSpy.mockRestore();
   });
+
   it('renders containers based off of number of canvases', () => {
-    render(<Subject />);
+    renderThumbnailNavigation({
+      manifest: buildSizedManifest({ buildManifest: buildManifestV2 }),
+    });
 
     expect(screen.getAllByRole('gridcell').length).toEqual(3);
   });
 
   it('uses Grid component for horizontal (far-bottom) layout', () => {
-    render(<Subject position="far-bottom" />);
+    renderThumbnailNavigation({ position: 'far-bottom' });
     // Grid component renders with role="grid" inside the Thumbnails wrapper
     const thumbnailWrapper = screen.getByLabelText('Thumbnails');
-    const grid = thumbnailWrapper.querySelector('[role="grid"]'); // eslint-disable-line testing-library/no-node-access
-    expect(grid).toBeInTheDocument();
+    expect(screen.getByRole('grid')).toBeInTheDocument();
+    expect(thumbnailWrapper).toContainElement(screen.getByRole('grid'));
     // Grid should have 3 gridcells (all in one row)
     expect(screen.getAllByRole('gridcell')).toHaveLength(3);
   });
 
   it('uses List component for vertical (far-right) layout', () => {
-    render(<Subject position="far-right" />);
+    renderThumbnailNavigation({ position: 'far-right' });
     // List component renders with role="list" inside the Thumbnails wrapper
     const thumbnailWrapper = screen.getByLabelText('Thumbnails');
-    const list = thumbnailWrapper.querySelector('[role="list"]'); // eslint-disable-line testing-library/no-node-access
-    expect(list).toBeInTheDocument();
+    expect(screen.getByRole('list')).toBeInTheDocument();
+    expect(thumbnailWrapper).toContainElement(screen.getByRole('list'));
     // List should have 3 gridcells (each as a separate item)
     expect(screen.getAllByRole('gridcell')).toHaveLength(3);
   });
@@ -74,91 +97,96 @@ describe('ThumbnailNavigation', () => {
   // TODO: Test that the window scrolls when the canvasIndex prop changes (scorllToItem)
 
   it('gives the grid a size', () => {
-    const { rerender } = render(<Subject />);
+    const { unmount } = renderThumbnailNavigation();
     expect(screen.getByLabelText('Thumbnails')).toHaveStyle({ width: '100%' });
 
-    rerender(<Subject position="far-right" />);
+    unmount();
+    renderThumbnailNavigation({ position: 'far-right' });
     expect(screen.getByLabelText('Thumbnails')).toHaveStyle({
       width: '100px',
     });
   });
 
   it('roughly doubles the width of the grid in book view', () => {
-    const { rerender } = render(<Subject position="far-right" />);
+    const { unmount } = renderThumbnailNavigation({ position: 'far-right' });
     expect(screen.getByLabelText('Thumbnails')).toHaveStyle({ width: '100px' });
 
-    rerender(<Subject position="far-right" view="book" />);
+    unmount();
+    renderThumbnailNavigation({ position: 'far-right', view: 'book' });
     expect(screen.getByLabelText('Thumbnails')).toHaveStyle({ width: '200px' });
   });
 
   it('calculates the scaled width of each cell', () => {
-    render(<Subject />);
+    renderThumbnailNavigation();
 
     expect(screen.getAllByRole('gridcell')[0]).toHaveStyle({ width: '88px' });
   });
 
-  it('calculates the scaled height of each cell when on the right', () => {
-    render(<Subject position="far-right" />);
+  it('calculates the scaled height and of each cell when on the right', () => {
+    renderThumbnailNavigation({
+      manifest: buildSizedManifest(),
+      position: 'far-right',
+    });
     expect(screen.getAllByRole('gridcell')[0]).toHaveStyle({ height: '123px' });
   });
 
   it('keeps a minimum size for each cell', () => {
-    render(<Subject fixture={zeroWidthFixture} />);
+    renderThumbnailNavigation({ manifest: buildSizedManifest({ width: 0, height: 0 }) });
 
     expect(screen.getAllByRole('gridcell')[0]).toHaveStyle({ width: '100px' });
   });
 
   it('keeps a minimum size for each cell when on the right', () => {
-    render(<Subject fixture={zeroWidthFixture} position="far-right" />);
+    renderThumbnailNavigation({ manifest: buildSizedManifest({ width: 0, height: 0 }), position: 'far-right' });
 
     expect(screen.getAllByRole('gridcell')[0]).toHaveStyle({ height: '150px' });
   });
 
   describe('keyboard navigation', () => {
-    const setNextCanvas = vi.fn();
-    const setPreviousCanvas = vi.fn();
-
     describe('handleKeyUp', () => {
-      it('handles right arrow by advancing the current canvas', async () => {
-        render(<Subject canvasIndex={1} hasNextCanvas setNextCanvas={setNextCanvas} />);
+      it('handles right arrow by advancing the current canvas', () => {
+        renderThumbnailNavigation({ canvasId: 'canvas-2' });
 
         screen.getByRole('grid').focus();
         fireEvent.keyDown(screen.getByRole('grid'), { code: 'ArrowRight', key: 'ArrowRight' });
-        expect(setNextCanvas).toHaveBeenCalled();
+        expect(screen.getAllByRole('gridcell')[2]).toHaveAttribute('aria-selected', 'true');
       });
+
       it('handles down arrow by advancing the current canvas when the canvas is on the right', () => {
-        render(<Subject canvasIndex={1} hasNextCanvas position="far-right" setNextCanvas={setNextCanvas} />);
+        renderThumbnailNavigation({ canvasId: 'canvas-2', position: 'far-right' });
 
         screen.getByLabelText('Thumbnails').focus();
         fireEvent.keyDown(screen.getByLabelText('Thumbnails'), {
           code: 'ArrowDown',
           key: 'ArrowDown',
         });
-        expect(setNextCanvas).toHaveBeenCalled();
+        expect(screen.getAllByRole('gridcell')[2]).toHaveAttribute('aria-selected', 'true');
       });
+
       it('handles left arrow by selecting the previous canvas', () => {
-        render(<Subject canvasIndex={2} hasPreviousCanvas setPreviousCanvas={setPreviousCanvas} />);
+        renderThumbnailNavigation({ canvasId: 'canvas-3' });
 
         screen.getByLabelText('Thumbnails').focus();
         fireEvent.keyDown(screen.getByLabelText('Thumbnails'), {
           code: 'ArrowLeft',
           key: 'ArrowLeft',
         });
-        expect(setPreviousCanvas).toHaveBeenCalled();
+        expect(screen.getAllByRole('gridcell')[1]).toHaveAttribute('aria-selected', 'true');
       });
+
       it('handles up arrow by selecting the previous canvas when the canvas is on the right', () => {
-        render(<Subject canvasIndex={2} hasPreviousCanvas position="far-right" setPreviousCanvas={setPreviousCanvas} />);
+        renderThumbnailNavigation({ canvasId: 'canvas-3', position: 'far-right' });
 
         screen.getByLabelText('Thumbnails').focus();
         fireEvent.keyDown(screen.getByLabelText('Thumbnails'), { code: 'ArrowUp', key: 'ArrowUp' });
-        expect(setPreviousCanvas).toHaveBeenCalled();
+        expect(screen.getAllByRole('gridcell')[1]).toHaveAttribute('aria-selected', 'true');
       });
     });
   });
 
   describe('when viewingDirection="right-to-left"', () => {
     it('sets up react-window to be rtl', () => {
-      render(<Subject viewingDirection="right-to-left" />);
+      renderThumbnailNavigation({ manifest: buildSizedManifest({ viewingDirection: 'right-to-left' }) });
 
       expect(screen.getByRole('row').children[0]).toHaveStyle({ direction: 'rtl' });
     });
