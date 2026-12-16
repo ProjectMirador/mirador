@@ -68,6 +68,7 @@ export function CanvasAnnotations({
             selected={selectedAnnotationId === annotation.id}
           >
             <MenuItem
+              selected={selectedAnnotationId === annotation.id}
               component={listContainerComponent}
               variant="multiline"
               divider
