@@ -105,6 +105,7 @@ export function SidebarIndexTableOfContents({
     return (
       <ScrollToForTreeItem containerRef={containerRef} key={id} itemId={id} offsetTop={96} scrollTo={nodeIdToScrollTo === id}>
         <TreeItem
+          aria-current={visibleNodeIds.includes(id) ? 'location' : undefined}
           itemId={id}
           label={
             <StyledVisibleNode
