@@ -1,17 +1,19 @@
-import { render, screen, fireEvent } from '@tests/utils/test-utils';
+import { render, screen, waitFor, act } from '@tests/utils/test-utils';
+import { userEvent } from 'vitest/browser';
 import ThumbnailNavigation from '@src/containers/ThumbnailNavigation';
 import { buildManifestV2, buildManifestV3 } from '@tests/utils/build-manifest';
 import { buildMiradorState } from '@tests/utils/build-state';
+import { setWindowViewType } from '@src/state/actions';
 
 const buildSizedManifest = ({
   buildManifest = buildManifestV3,
   width = 1000,
   height = 1500,
   viewingDirection = 'left-to-right',
-  canvasCount = 3,
+  count = 3,
 } = {}) =>
   buildManifest({
-    canvasCount,
+    count,
     canvasOverrides: {
       1: { width, height },
       2: { width, height },
@@ -21,16 +23,30 @@ const buildSizedManifest = ({
   });
 
 /**
+ * Create a fixed-width container attached to the document so `screen` queries
+ * can find it
+ */
+const createSizedContainer = (width) => {
+  const container = document.createElement('div');
+  container.style.width = width;
+  document.body.appendChild(container);
+  return container;
+};
+
+/**
  * create a simple wrapper for rendering our component
  */
-function renderThumbnailNavigation({
-  manifest = buildSizedManifest(),
-  canvasId = 'canvas-2',
-  position = 'far-bottom',
-  view = 'single',
-  windowId = 'foobar',
-  ...props
-} = {}) {
+function renderThumbnailNavigation(
+  {
+    manifest = buildSizedManifest(),
+    canvasId = 'canvas-2',
+    position = 'far-bottom',
+    view = 'single',
+    windowId = 'foobar',
+    ...props
+  } = {},
+  renderOptions = {},
+) {
   const preloadedState = buildMiradorState({
     config: { thumbnailNavigation: { height: 150, width: 100 } },
     windows: [
@@ -45,7 +61,7 @@ function renderThumbnailNavigation({
     ],
   });
 
-  return render(<ThumbnailNavigation windowId={windowId} {...props} />, { preloadedState });
+  return render(<ThumbnailNavigation windowId={windowId} {...props} />, { preloadedState, ...renderOptions });
 }
 
 describe('ThumbnailNavigation', () => {
@@ -92,13 +108,54 @@ describe('ThumbnailNavigation', () => {
     // List should have 3 gridcells (each as a separate item)
     expect(screen.getAllByRole('gridcell')).toHaveLength(3);
   });
+  it('scrolls the selected canvas thumbnail into view when canvasIndex changes', async () => {
+    const container = createSizedContainer('150px');
+    renderThumbnailNavigation({ canvasId: 'canvas-1' }, { container });
 
-  // TODO: Test that we recalculate dimensions when the view changes (resetAfterIndex)
-  // TODO: Test that the window scrolls when the canvasIndex prop changes (scorllToItem)
+    const grid = screen.getByRole('grid');
+    const thirdCell = screen.getAllByRole('gridcell')[2];
 
+    // 1. Verify the 3rd thumbnail starts out of view to the right of the 150px grid
+    expect(thirdCell.getBoundingClientRect().left).toBeGreaterThanOrEqual(grid.getBoundingClientRect().right);
+
+    // 2. Advance to canvas-3 and verify the 3rd thumbnail scrolls into the visible grid bounds
+    screen.getByLabelText('Thumbnails').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard('{ArrowRight}');
+
+    await waitFor(() => {
+      const gridRect = grid.getBoundingClientRect();
+      const cellRect = thirdCell.getBoundingClientRect();
+      expect(cellRect.left).toBeGreaterThanOrEqual(gridRect.left);
+      expect(cellRect.right).toBeLessThanOrEqual(gridRect.right);
+    });
+  });
+  it('recalculates cell dimensions when the view changes', async () => {
+    const manifest = buildManifestV3({
+      count: 3,
+      canvasOverrides: {
+        1: { width: 1000, height: 1500 },
+        2: { width: 1000, height: 1500 },
+        3: { width: 3000, height: 1500 },
+      },
+    });
+
+    const { store } = renderThumbnailNavigation({ manifest, position: 'far-right', view: 'single' });
+
+    expect(screen.getAllByRole('gridcell')[1]).toHaveStyle({ height: '123px' });
+
+    act(() => {
+      store.dispatch(setWindowViewType('foobar', 'book'));
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('gridcell')[1]).toHaveStyle({ height: '62px' });
+    });
+  });
   it('gives the grid a size', () => {
-    const { unmount } = renderThumbnailNavigation();
-    expect(screen.getByLabelText('Thumbnails')).toHaveStyle({ width: '100%' });
+    const container = createSizedContainer('400px');
+    const { unmount } = renderThumbnailNavigation({}, { container });
+    expect(screen.getByLabelText('Thumbnails')).toHaveStyle({ width: '400px' });
 
     unmount();
     renderThumbnailNavigation({ position: 'far-right' });
@@ -106,7 +163,6 @@ describe('ThumbnailNavigation', () => {
       width: '100px',
     });
   });
-
   it('roughly doubles the width of the grid in book view', () => {
     const { unmount } = renderThumbnailNavigation({ position: 'far-right' });
     expect(screen.getByLabelText('Thumbnails')).toHaveStyle({ width: '100px' });
@@ -122,11 +178,8 @@ describe('ThumbnailNavigation', () => {
     expect(screen.getAllByRole('gridcell')[0]).toHaveStyle({ width: '88px' });
   });
 
-  it('calculates the scaled height and of each cell when on the right', () => {
-    renderThumbnailNavigation({
-      manifest: buildSizedManifest(),
-      position: 'far-right',
-    });
+  it('calculates the scaled height of each cell when on the right', () => {
+    renderThumbnailNavigation({ position: 'far-right' });
     expect(screen.getAllByRole('gridcell')[0]).toHaveStyle({ height: '123px' });
   });
 
@@ -144,41 +197,35 @@ describe('ThumbnailNavigation', () => {
 
   describe('keyboard navigation', () => {
     describe('handleKeyUp', () => {
-      it('handles right arrow by advancing the current canvas', () => {
+      it('handles right arrow by advancing the current canvas', async () => {
         renderThumbnailNavigation({ canvasId: 'canvas-2' });
 
         screen.getByRole('grid').focus();
-        fireEvent.keyDown(screen.getByRole('grid'), { code: 'ArrowRight', key: 'ArrowRight' });
+        await userEvent.keyboard('{ArrowRight}');
         expect(screen.getAllByRole('gridcell')[2]).toHaveAttribute('aria-selected', 'true');
       });
 
-      it('handles down arrow by advancing the current canvas when the canvas is on the right', () => {
+      it('handles down arrow by advancing the current canvas when the canvas is on the right', async () => {
         renderThumbnailNavigation({ canvasId: 'canvas-2', position: 'far-right' });
 
         screen.getByLabelText('Thumbnails').focus();
-        fireEvent.keyDown(screen.getByLabelText('Thumbnails'), {
-          code: 'ArrowDown',
-          key: 'ArrowDown',
-        });
+        await userEvent.keyboard('{ArrowDown}');
         expect(screen.getAllByRole('gridcell')[2]).toHaveAttribute('aria-selected', 'true');
       });
 
-      it('handles left arrow by selecting the previous canvas', () => {
+      it('handles left arrow by selecting the previous canvas', async () => {
         renderThumbnailNavigation({ canvasId: 'canvas-3' });
 
         screen.getByLabelText('Thumbnails').focus();
-        fireEvent.keyDown(screen.getByLabelText('Thumbnails'), {
-          code: 'ArrowLeft',
-          key: 'ArrowLeft',
-        });
+        await userEvent.keyboard('{ArrowLeft}');
         expect(screen.getAllByRole('gridcell')[1]).toHaveAttribute('aria-selected', 'true');
       });
 
-      it('handles up arrow by selecting the previous canvas when the canvas is on the right', () => {
+      it('handles up arrow by selecting the previous canvas when the canvas is on the right', async () => {
         renderThumbnailNavigation({ canvasId: 'canvas-3', position: 'far-right' });
 
         screen.getByLabelText('Thumbnails').focus();
-        fireEvent.keyDown(screen.getByLabelText('Thumbnails'), { code: 'ArrowUp', key: 'ArrowUp' });
+        await userEvent.keyboard('{ArrowUp}');
         expect(screen.getAllByRole('gridcell')[1]).toHaveAttribute('aria-selected', 'true');
       });
     });
