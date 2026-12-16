@@ -1,146 +1,111 @@
 import { render, screen, waitFor } from '@tests/utils/test-utils';
 import userEvent from '@testing-library/user-event';
-import MiradorManifest from '@src/lib/MiradorManifest';
 import { act } from '@testing-library/react';
-import { SidebarIndexTableOfContents } from '@src/components/SidebarIndexTableOfContents';
-import ConnectedSidebarIndexTableOfContents from '@src/containers/SidebarIndexTableOfContents';
+import SidebarIndexTableOfContents from '@src/containers/SidebarIndexTableOfContents';
+import { buildManifestV2, buildManifestV3 } from '@tests/utils/build-manifest';
+import { buildMiradorState } from '@tests/utils/build-state';
 import manifestVersion2 from '../../fixtures/version-2/structures.json';
 import manifestVersion3 from '../../fixtures/version-3/structures.json';
 import multiLanguageLabels from '../../fixtures/version-2/multi-language-labels.json';
-import { getLocalizedSequenceTreeStructure } from '@src/state/selectors/sequences';
 
 vi.mock('@mui/material/Collapse', () => ({
   default: ({ in: open, children }) => (open ? children : null),
 }));
 
+const rangeId = (suffix) => `http://example.com/range/${suffix}`;
+const canvasId = (suffix) => `http://example.com/canvas/${suffix}`;
+
 /**
- * Create wrapper for SidebarIndexTableOfContents component
- * @param {*} props
+ * Helper to render the connected SidebarIndexTableOfContents container
  */
-function createWrapper(props) {
-  const manifest = new MiradorManifest(props.manifest ? props.manifest : manifestVersion2);
-  const treeStructure = 'treeStructure' in props ? props.treeStructure : manifest.getDefaultTree();
+function renderTableOfContents({
+  manifest = manifestVersion3,
+  locale = undefined,
+  windowId = 'a',
+  companionWindowId = 'something',
+  ...props
+} = {}) {
+  const preloadedState = buildMiradorState({
+    ...(locale ? { config: { language: locale } } : {}),
+    windows: [
+      {
+        id: windowId,
+        manifest,
+        companionWindows: [{ id: companionWindowId, content: 'index' }],
+      },
+    ],
+  });
 
   return render(
-    <SidebarIndexTableOfContents
-      id="something"
-      classes={{}}
-      treeStructure={treeStructure}
-      visibleNodeIds={props.visibleNodeIds ? props.visibleNodeIds : []}
-      expandedNodeIds={props.expandedNodeIds ? props.expandedNodeIds : []}
-      containerRef={props.containerRef}
-      nodeIdToScrollTo={props.nodeIdToScrollTo}
-      {...props}
-    />,
+    <SidebarIndexTableOfContents id={companionWindowId} windowId={windowId} containerRef={{ current: null }} {...props} />,
+    { preloadedState },
   );
 }
 
-/**
- * Create an interactive wrapper for SidebarIndexTableOfContents component hooked up
- * to the redux store (because the controlled treeview really needs to be connected to
- * write a reasonable test for it)
- */
-function createInteractiveWrapper({ manifest = manifestVersion3, ...props }) {
-  return render(<ConnectedSidebarIndexTableOfContents id="something" windowId="a" {...props} />, {
-    preloadedState: {
-      companionWindows: {
-        something: {
-          id: 'something',
-        },
-      },
-      manifests: {
-        'http://example.com/manifest.json': {
-          json: manifest,
-        },
-      },
-      windows: {
-        a: { manifestId: 'http://example.com/manifest.json' },
-      },
-    },
-  });
-}
-
 describe('SidebarIndexTableOfContents', () => {
-  let setCanvas;
   let user;
 
   beforeEach(() => {
-    setCanvas = vi.fn();
     user = userEvent.setup({ delay: null });
   });
 
   it('does not render a TreeView if the tree structure is missing', () => {
-    const { container } = createWrapper({
-      treeStructure: undefined,
+    const { container } = renderTableOfContents({
+      manifest: null,
     });
 
     expect(container).toBeEmptyDOMElement();
   });
 
   it('renders a tree item for every visible node', () => {
-    const { unmount } = createWrapper({});
+    const { unmount } = renderTableOfContents({
+      manifest: manifestVersion2,
+    });
     expect(screen.getAllByRole('treeitem')).toHaveLength(5);
 
     unmount();
 
-    createWrapper({
-      treeStructure: {
-        nodes: [
-          {
-            id: '0',
-            nodes: [
-              {
-                id: '0-0',
-                nodes: [],
-              },
-              {
-                id: '0-1',
-                nodes: [],
-              },
-            ],
-          },
-        ],
-      },
+    renderTableOfContents({
+      manifest: manifestVersion3,
     });
     expect(screen.getByRole('treeitem')).toBeInTheDocument();
   });
 
   it('accepts missing nodes property for tree structure and tree nodes', () => {
-    const { unmount } = createWrapper({
-      treeStructure: { nodes: undefined },
+    const { unmount } = renderTableOfContents({
+      manifest: buildManifestV3(),
     });
     expect(screen.queryByRole('treeitem')).not.toBeInTheDocument();
+
     unmount();
-    createWrapper({
-      treeStructure: {
-        nodes: [{ id: '0' }],
-      },
+
+    renderTableOfContents({
+      manifest: buildManifestV2({
+        structures: [{ '@id': rangeId('0'), '@type': 'sc:Range', label: 'Empty Range' }],
+      }),
     });
     expect(screen.getByRole('treeitem')).toBeInTheDocument();
   });
 
-  // These test that the real getLocalizedSequenceTreeStructure selector
-  // is what's responsible for picking the right language.
   it('gets the correct language label', () => {
-    const state = { manifests: { x: { json: multiLanguageLabels } } };
-    const treeStructure = getLocalizedSequenceTreeStructure(state, { manifestId: 'x', locale: 'de' });
-
-    createWrapper({ treeStructure });
+    renderTableOfContents({
+      manifest: multiLanguageLabels,
+      locale: 'de',
+    });
 
     expect(screen.getByText('Vorderdeckel')).toBeInTheDocument();
   });
 
   it('gets the default label when no locale is set', () => {
-    const state = { manifests: { x: { json: multiLanguageLabels } } };
-    const treeStructure = getLocalizedSequenceTreeStructure(state, { manifestId: 'x' });
-
-    createWrapper({ treeStructure });
+    renderTableOfContents({
+      manifest: multiLanguageLabels,
+    });
 
     expect(screen.getByText('front cover')).toBeInTheDocument();
   });
 
   it('toggles branch nodes on click', async () => {
-    const { store } = createInteractiveWrapper({});
+    renderTableOfContents();
     expect(screen.getByRole('treeitem')).toBeInTheDocument();
     const root = screen.getByRole('treeitem');
 
@@ -154,11 +119,11 @@ describe('SidebarIndexTableOfContents', () => {
     await waitFor(() => {
       expect(screen.getByRole('treeitem')).toBeInTheDocument();
     });
-    expect(store.getState().windows.a.canvasId).toBeUndefined();
+    expect(root).not.toHaveAttribute('aria-current');
   });
 
   it('toggles branch nodes with arrow keys', async () => {
-    const { store } = createInteractiveWrapper({});
+    renderTableOfContents();
     const root = screen.getByRole('treeitem');
     act(() => {
       root.focus();
@@ -172,11 +137,11 @@ describe('SidebarIndexTableOfContents', () => {
       expect(screen.getByRole('treeitem')).toBeInTheDocument();
     });
 
-    expect(store.getState().windows.a.canvasId).toBeUndefined();
+    expect(root).not.toHaveAttribute('aria-current');
   });
 
   it('toggles branch nodes with Space or Enter key', async () => {
-    const { store } = createInteractiveWrapper({});
+    renderTableOfContents();
     const root = screen.getByRole('treeitem');
 
     act(() => {
@@ -191,11 +156,11 @@ describe('SidebarIndexTableOfContents', () => {
     await user.keyboard(' ');
     expect(screen.getAllByRole('treeitem')).toHaveLength(5);
 
-    expect(store.getState().windows.a.canvasId).toBeUndefined();
+    expect(root).not.toHaveAttribute('aria-current');
   });
 
   it('calls setCanvas only on click for leaf nodes', async () => {
-    const { store } = createInteractiveWrapper({});
+    renderTableOfContents();
     const root = screen.getByRole('treeitem');
 
     act(() => {
@@ -204,21 +169,19 @@ describe('SidebarIndexTableOfContents', () => {
     await user.keyboard('{Enter}');
 
     const leafNode = screen.getAllByRole('treeitem')[1];
+    expect(leafNode).not.toHaveAttribute('aria-current');
 
     act(() => {
       leafNode.focus();
     });
     await user.keyboard('{Enter}');
 
-    expect(store.getState().windows.a.canvasId).toEqual('http://foo.test/1/canvas/c2');
+    expect(leafNode).toHaveAttribute('aria-current', 'location');
   });
 
   it('sets the canvas to a start canvas if present (IIIF v2)', async () => {
-    createWrapper({
-      expandItems: () => {},
+    const { store } = renderTableOfContents({
       manifest: manifestVersion2,
-      setCanvas,
-      windowId: 'a',
     });
 
     const leafNode = screen.getAllByRole('treeitem')[3];
@@ -227,81 +190,98 @@ describe('SidebarIndexTableOfContents', () => {
     });
     await user.keyboard('{Enter}');
 
-    expect(setCanvas).toHaveBeenLastCalledWith('a', 'http://foo.test/1/canvas/c11', null, { startTime: undefined });
+    expect(store.getState().windows.a.canvasId).toEqual('http://foo.test/1/canvas/c11');
   });
 
   describe('time fragments', () => {
-    function createTimeWrapper(target) {
-      return createWrapper({
-        setCanvas,
-        treeStructure: {
-          nodes: [{ data: { __jsonld: {}, getCanvasIds: () => [target] }, id: '0', label: 'Chapter 1', nodes: [] }],
-        },
-        windowId: 'a',
+    describe.each([
+      [
+        'Presentation 2',
+        buildManifestV2,
+        (target) => [{ '@id': rangeId('1'), '@type': 'sc:Range', label: 'Chapter 1', canvases: [target] }],
+      ],
+      [
+        'Presentation 3',
+        buildManifestV3,
+        (target) => [{ id: rangeId('1'), type: 'Range', label: { en: ['Chapter 1'] }, items: [{ id: target, type: 'Canvas' }] }],
+      ],
+    ])('%s', (_label, buildManifest, buildStructures) => {
+      function createTimeWrapper(target) {
+        return renderTableOfContents({
+          manifest: buildManifest({
+            structures: buildStructures(target),
+          }),
+        });
+      }
+
+      async function selectItem() {
+        act(() => {
+          screen.getByRole('treeitem').focus();
+        });
+        await user.keyboard('{Enter}');
+      }
+
+      it('passes the start of a t= range as startTime', async () => {
+        const { store } = createTimeWrapper('canvas-1#t=30.5,60');
+        await selectItem();
+
+        expect(store.getState().windows.a.canvasId).toEqual('canvas-1');
+        expect(store.getState().windows.a.startTime).toEqual(30.5);
       });
-    }
 
-    async function selectItem() {
-      act(() => {
-        screen.getByRole('treeitem').focus();
+      it('passes a startTime for a t= value with no end', async () => {
+        const { store } = createTimeWrapper('canvas-1#t=12');
+        await selectItem();
+
+        expect(store.getState().windows.a.canvasId).toEqual('canvas-1');
+        expect(store.getState().windows.a.startTime).toEqual(12);
       });
-      await user.keyboard('{Enter}');
-    }
 
-    it('passes the start of a t= range as startTime', async () => {
-      createTimeWrapper('http://foo.test/1/canvas/c1#t=30.5,60');
-      await selectItem();
+      it('does not have a start time', async () => {
+        const { store } = createTimeWrapper('canvas-1');
+        await selectItem();
 
-      expect(setCanvas).toHaveBeenLastCalledWith('a', 'http://foo.test/1/canvas/c1', null, { startTime: 30.5 });
-    });
+        expect(store.getState().windows.a.canvasId).toEqual('canvas-1');
+        expect(store.getState().windows.a.startTime).toBeUndefined();
+      });
 
-    it('passes a startTime for a t= value with no end', async () => {
-      createTimeWrapper('http://foo.test/1/canvas/c1#t=12');
-      await selectItem();
+      it('does not set a startTime for a xywh fragment', async () => {
+        const { store } = createTimeWrapper('canvas-1#xywh=0,0,10,10');
+        await selectItem();
 
-      expect(setCanvas).toHaveBeenLastCalledWith('a', 'http://foo.test/1/canvas/c1', null, { startTime: 12 });
-    });
-
-    it('does not have a start time', async () => {
-      createTimeWrapper('http://foo.test/1/canvas/c1');
-      await selectItem();
-
-      expect(setCanvas).toHaveBeenLastCalledWith('a', 'http://foo.test/1/canvas/c1', null, { startTime: undefined });
-    });
-
-    it('does not set a startTime for a xywh fragment', async () => {
-      createTimeWrapper('http://foo.test/1/canvas/c1#xywh=0,0,10,10');
-      await selectItem();
-
-      expect(setCanvas).toHaveBeenLastCalledWith('a', 'http://foo.test/1/canvas/c1', null, { startTime: undefined });
+        expect(store.getState().windows.a.canvasId).toEqual('canvas-1');
+        expect(store.getState().windows.a.startTime).toBeUndefined();
+      });
     });
 
     it('stores the startTime on the window when connected to the store', async () => {
-      const { store } = createInteractiveWrapper({
-        manifest: {
-          '@context': 'http://iiif.io/api/presentation/3/context.json',
-          id: 'http://foo.test/1/manifest',
-          items: [{ duration: 120, id: 'http://foo.test/1/canvas/c1', type: 'Canvas' }],
+      const targetCanvas = canvasId('c1');
+      const { store } = renderTableOfContents({
+        manifest: buildManifestV3({
+          items: [{ duration: 120, id: targetCanvas, type: 'Canvas' }],
           structures: [
             {
-              id: 'http://foo.test/1/range/1',
-              items: [{ id: 'http://foo.test/1/canvas/c1#t=10,20', type: 'Canvas' }],
+              id: rangeId('1'),
+              items: [{ id: `${targetCanvas}#t=10,20`, type: 'Canvas' }],
               label: { none: ['Chapter 1'] },
               type: 'Range',
             },
           ],
-          type: 'Manifest',
-        },
+        }),
       });
-      await selectItem();
 
-      expect(store.getState().windows.a.canvasId).toEqual('http://foo.test/1/canvas/c1');
+      act(() => {
+        screen.getByRole('treeitem').focus();
+      });
+      await user.keyboard('{Enter}');
+
+      expect(store.getState().windows.a.canvasId).toEqual(targetCanvas);
       expect(store.getState().windows.a.startTime).toEqual(10);
     });
   });
 
   it('sets the canvas to a start canvas if present (IIIF v3)', async () => {
-    const { store } = createInteractiveWrapper({
+    const { store } = renderTableOfContents({
       manifest: manifestVersion3,
     });
 
