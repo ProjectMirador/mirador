@@ -3,53 +3,66 @@ import userEvent from '@testing-library/user-event';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { http, HttpResponse } from 'msw';
+import WorkspaceAdd from '@src/containers/WorkspaceAdd';
+import { buildManifestV2, buildManifestV3 } from '@tests/utils/build-manifest';
+import { buildMiradorState } from '@tests/utils/build-state';
 import { server } from '../../mocks/server';
 
-import { WorkspaceAdd } from '@src/components/WorkspaceAdd';
-import manifestFixture001 from '../../fixtures/version-2/001.json';
-import manifestFixture002 from '../../fixtures/version-2/002.json';
+const manifest1Url = 'http://example.com/manifest-1';
+const manifest2Url = 'http://example.com/manifest-2';
+const newManifestUrl = 'http://example.com/abc';
 
-/** create wrapper */
-function createWrapper(props) {
+/** Render connected WorkspaceAdd wrapped in DndProvider */
+function renderWorkspaceAdd({
+  catalog = [{ manifestId: manifest1Url }, { manifestId: manifest2Url }],
+  manifests = {
+    [manifest1Url]: { id: manifest1Url, isFetching: false, json: buildManifestV2({ id: manifest1Url, label: 'Manifest 1' }) },
+    [manifest2Url]: {
+      id: manifest2Url,
+      isFetching: false,
+      json: buildManifestV3({ id: manifest2Url, label: { en: ['Manifest 2'] } }),
+    },
+  },
+  ...props
+} = {}) {
+  const preloadedState = buildMiradorState({
+    catalog,
+    manifests,
+    windows: [],
+    workspace: { isWorkspaceAddVisible: true },
+  });
+
   return render(
     <DndProvider backend={HTML5Backend}>
-      <WorkspaceAdd
-        setWorkspaceAddVisibility={() => {}}
-        catalog={[{ manifestId: 'bar' }, { manifestId: 'foo' }]}
-        classes={{}}
-        {...props}
-      />
+      <WorkspaceAdd {...props} />
     </DndProvider>,
-    {
-      preloadedState: {
-        manifests: {
-          bar: { id: 'bar', isFetching: false, json: manifestFixture001 },
-          foo: { id: 'foo', isFetching: false, json: manifestFixture002 },
-        },
-      },
-    },
+    { preloadedState },
   );
 }
 
 describe('WorkspaceAdd', () => {
   beforeEach(() => {
-    server.use(http.get('*/abc', () => HttpResponse.json({})));
+    server.use(
+      http.get('*/abc', () => HttpResponse.json(buildManifestV3({ id: newManifestUrl, label: { en: ['Added Manifest'] } }))),
+    );
   });
 
   it('renders a list item for each manifest in the state', () => {
-    createWrapper();
+    renderWorkspaceAdd();
 
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /Manifest 1/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Manifest 2/ })).toBeInTheDocument();
   });
 
   it('focuses on the first manifest item', () => {
-    createWrapper();
+    renderWorkspaceAdd();
 
-    expect(screen.getByRole('button', { name: 'Bodleian Library Human Freaks 2 (33)' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /Manifest 1/ })).toHaveFocus();
   });
 
   it('without manifests, renders an empty message', () => {
-    createWrapper({ catalog: [] });
+    renderWorkspaceAdd({ catalog: [] });
 
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
     expect(screen.getByText('Your resource list is empty')).toBeInTheDocument();
@@ -57,17 +70,18 @@ describe('WorkspaceAdd', () => {
 
   it('toggles the workspace visibility', async () => {
     const user = userEvent.setup();
-    const setWorkspaceAddVisibility = vi.fn();
-    createWrapper({ setWorkspaceAddVisibility });
+    const { store } = renderWorkspaceAdd();
 
-    await user.click(screen.getByRole('button', { name: 'Bodleian Library Human Freaks 2 (33)' }));
+    await user.click(screen.getByRole('button', { name: /Manifest 1/ }));
 
-    expect(setWorkspaceAddVisibility).toHaveBeenCalledWith(false);
+    // WorkspaceAdd dispatches visibility changes up to its parent,
+    // so we check state rather than DOM changes here
+    expect(store.getState().workspace.isWorkspaceAddVisible).toBe(false);
   });
 
   it('has a button to add new resources', async () => {
     const user = userEvent.setup();
-    createWrapper();
+    renderWorkspaceAdd();
 
     const fab = screen.getByRole('button', { name: 'Add resource' });
 
@@ -84,28 +98,30 @@ describe('WorkspaceAdd', () => {
 
   it('hides the form on submit', async () => {
     const user = userEvent.setup();
-    createWrapper({ addResource: vi.fn() });
+    renderWorkspaceAdd();
 
     await user.click(screen.getByRole('button', { name: 'Add resource' }));
 
-    await user.type(screen.getByRole('textbox'), 'abc');
+    await user.type(screen.getByRole('textbox'), newManifestUrl);
     await user.click(screen.getByRole('button', { name: 'Add' }));
 
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    });
   });
 
   it('scrolls to the top after an item is added', async () => {
     const user = userEvent.setup();
-    const { container } = createWrapper({ addResource: vi.fn() });
+    const { container } = renderWorkspaceAdd();
 
     const scrollTo = vi.fn();
-
     // eslint-disable-next-line testing-library/no-node-access, testing-library/no-container
     vi.spyOn(container.querySelector('.mirador-workspace-add'), 'scrollTo').mockImplementation(scrollTo);
 
     await user.click(screen.getByRole('button', { name: 'Add resource' }));
 
-    await user.type(screen.getByRole('textbox'), 'abc');
+    await user.type(screen.getByRole('textbox'), newManifestUrl);
     await user.click(screen.getByRole('button', { name: 'Add' }));
 
     expect(scrollTo).toHaveBeenCalledWith({ behavior: 'smooth', left: 0, top: 0 });
@@ -113,7 +129,7 @@ describe('WorkspaceAdd', () => {
 
   it('hides the form on cancel action', async () => {
     const user = userEvent.setup();
-    createWrapper();
+    renderWorkspaceAdd();
 
     await user.click(screen.getByRole('button', { name: 'Add resource' }));
 
@@ -125,11 +141,8 @@ describe('WorkspaceAdd', () => {
 
   describe('drag and drop', () => {
     it('adds a new catalog entry from a manifest', async () => {
-      const manifestJson = '{ "data": "123" }';
-
-      const addResource = vi.fn();
-
-      createWrapper({ addResource });
+      const manifestJson = JSON.stringify(buildManifestV3({ id: 'dropped-manifest', label: { en: ['Dropped Manifest'] } }));
+      renderWorkspaceAdd();
       const dropTarget = screen.getByRole('list');
 
       const file = new File([manifestJson], 'manifest.json', { type: 'application/json' });
@@ -143,30 +156,37 @@ describe('WorkspaceAdd', () => {
       fireEvent.dragOver(dropTarget, { dataTransfer });
       fireEvent.drop(dropTarget, { dataTransfer });
 
-      await waitFor(() =>
-        expect(addResource).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]+$/), manifestJson, { provider: 'file' }),
-      );
+      await waitFor(() => {
+        expect(screen.getAllByRole('listitem')).toHaveLength(3);
+      });
+      expect(screen.getByRole('button', { name: /Dropped Manifest/ })).toBeInTheDocument();
     });
 
-    it('adds a new catalog entry from a IIIF drag and drop icon', () => {
-      const manifestId = 'manifest.json';
+    it('adds a new catalog entry from a IIIF drag and drop icon', async () => {
+      const droppedUrl = 'http://example.com/dropped.json';
+      const iiifDropUrl = new URL('https://iiif.io');
+      iiifDropUrl.searchParams.set('manifest', droppedUrl);
 
-      const addResource = vi.fn();
+      server.use(
+        http.get(droppedUrl, () => HttpResponse.json(buildManifestV3({ id: droppedUrl, label: { en: ['IIIF Drop'] } }))),
+      );
 
-      createWrapper({ addResource });
+      renderWorkspaceAdd();
       const dropTarget = screen.getByRole('list');
 
       const dataTransfer = {
-        getData: () => 'https://iiif.io/?manifest=manifest.json',
+        getData: () => iiifDropUrl.toString(),
         types: ['Url'],
       };
-
       fireEvent.dragStart(dropTarget, { dataTransfer });
       fireEvent.dragEnter(dropTarget, { dataTransfer });
       fireEvent.dragOver(dropTarget, { dataTransfer });
       fireEvent.drop(dropTarget, { dataTransfer });
 
-      expect(addResource).toHaveBeenCalledWith(manifestId);
+      await waitFor(() => {
+        expect(screen.getAllByRole('listitem')).toHaveLength(3);
+      });
+      expect(screen.getByRole('button', { name: /IIIF Drop/ })).toBeInTheDocument();
     });
   });
 });
