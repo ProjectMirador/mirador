@@ -12,6 +12,7 @@ import {
   getPresentAnnotationsOnSelectedCanvases,
   getSelectedAnnotationId,
   getCurrentCanvasWorld,
+  getHoveredAnnotationIds,
 } from '../state/selectors';
 
 /**
@@ -29,7 +30,7 @@ const mapStateToProps = (state, { windowId }) => ({
     getConfig(state).window.forceDrawAnnotations ||
     getCompanionWindowsForContent(state, { content: 'search', windowId }).length > 0,
   highlightAllAnnotations: getWindow(state, { windowId }).highlightAllAnnotations,
-  hoveredAnnotationIds: getWindow(state, { windowId }).hoveredAnnotationIds,
+  hoveredAnnotationIds: getHoveredAnnotationIds(state, { windowId }),
   palette: getTheme(state).palette,
   searchAnnotations: getSearchAnnotationsForWindow(state, { windowId }),
   selectedAnnotationId: getSelectedAnnotationId(state, { windowId }),

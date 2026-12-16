@@ -122,6 +122,15 @@ export const getAnnotationResourcesByMotivation = createSelector(
 export const getSelectedAnnotationId = createSelector([getWindow], ({ selectedAnnotationId }) => selectedAnnotationId);
 
 /**
+ * Returns the hovered annotation IDs for a window.
+ * @param {object} state
+ * @param {object} props
+ * @param {string} props.windowId
+ * @returns {Array}
+ */
+export const getHoveredAnnotationIds = createSelector([getWindow], ({ hoveredAnnotationIds } = {}) => hoveredAnnotationIds);
+
+/**
  * Returns annotations on selected canvases.
  * @param {object} state
  * @returns {Array}

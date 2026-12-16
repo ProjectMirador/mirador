@@ -2,12 +2,19 @@ import { compose } from 'redux';
 import { connect } from 'react-redux';
 import { withPlugins } from '../extend/withPlugins';
 import * as actions from '../state/actions';
-import { getAnnotationResourcesDataForCanvas, getCanvasLabel, getSelectedAnnotationId, getConfig } from '../state/selectors';
+import {
+  getAnnotationResourcesDataForCanvas,
+  getHoveredAnnotationIds,
+  getCanvasLabel,
+  getSelectedAnnotationId,
+  getConfig,
+} from '../state/selectors';
 import { CanvasAnnotations } from '../components/CanvasAnnotations';
 
 /** For connect */
 const mapStateToProps = (state, { canvasId, windowId }) => ({
   annotations: getAnnotationResourcesDataForCanvas(state, { canvasId, windowId }),
+  hoveredAnnotationIds: getHoveredAnnotationIds(state, { windowId }),
   htmlSanitizationRuleSet: getConfig(state).annotations.htmlSanitizationRuleSet,
   label: getCanvasLabel(state, {
     canvasId,
