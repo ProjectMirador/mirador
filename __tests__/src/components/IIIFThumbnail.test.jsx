@@ -2,6 +2,7 @@ import { render, screen, act } from '@tests/utils/test-utils';
 import { mockAllIsIntersecting } from 'react-intersection-observer/test-utils';
 import { IIIFThumbnail } from '@src/components/IIIFThumbnail';
 import FailedImageContext from '@src/contexts/FailedImageContext';
+import { height, width } from '@mui/system';
 
 /**
  * Helper function to create a shallow wrapper around IIIFThumbnail
@@ -43,28 +44,28 @@ describe('IIIFThumbnail', () => {
     const { container } = createWrapper({ maxHeight: 100, thumbnail });
     const img = container.querySelector('img');
 
-    expect(img).toHaveStyle({ height: '100px', width: 'auto' });
+    expect(img).toHaveStyle({ maxHeight: '100px', width: 'auto' });
   });
 
   it('can be constrained by maxWidth', () => {
     const { container } = createWrapper({ maxWidth: 80, thumbnail });
     const img = container.querySelector('img');
 
-    expect(img).toHaveStyle({ height: 'auto', width: '80px' });
+    expect(img).toHaveStyle({ height: 'auto', maxWidth: '80px' });
   });
 
   it('can be constrained by maxWidth and maxHeight', () => {
     const { container } = createWrapper({ maxHeight: 90, maxWidth: 50, thumbnail });
     const img = container.querySelector('img');
 
-    expect(img).toHaveStyle({ height: '60px', width: '50px' });
+    expect(img).toHaveStyle({ maxHeight: '60px', maxWidth: '50px' });
   });
 
   it('constrains what it can when the image dimensions are unknown', () => {
     const { container } = createWrapper({ maxHeight: 90, thumbnail: { height: 120, url } });
     const img = container.querySelector('img');
 
-    expect(img).toHaveStyle({ height: '90px', width: 'auto' });
+    expect(img).toHaveStyle({ maxHeight: '90px', width: 'auto' });
   });
 
   it('renders a provided label', () => {
@@ -148,8 +149,10 @@ describe('IIIFThumbnail', () => {
     // doesn't distort within it -- not left as an unconstrained axis sized
     // by the fallback SVG's own intrinsic aspect ratio.
     expect(img).toHaveStyle({
-      height: '90px',
-      width: '75px',
+      height: 'auto',
+      width: 'auto',
+      maxHeight: '90px',
+      maxWidth: '75px',
       objectFit: 'contain',
     });
   });
