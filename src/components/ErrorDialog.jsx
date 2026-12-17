@@ -9,14 +9,28 @@ import isUndefined from 'lodash/isUndefined';
 
 /**
  */
-export function ErrorDialog({ error = null, removeError = () => {} }) {
+export function ErrorDialog({ container = null, error = null, removeError = () => {} }) {
   const { t } = useTranslation();
-  const hasError = !isUndefined(error);
+  const hasError = Boolean(error);
 
   if (!error) return null;
 
   return (
-    <Dialog aria-labelledby="error-dialog-title" id="error-dialog" onClose={() => removeError(error.id)} open={hasError}>
+    <Dialog
+      aria-labelledby="error-dialog-title"
+      id="error-dialog"
+      onClose={() => removeError(error.id)}
+      container={container}
+      disablePortal
+      disableScrollLock
+      open={hasError}
+      sx={{
+        position: 'absolute',
+        '& .MuiBackdrop-root': {
+          position: 'absolute',
+        },
+      }}
+    >
       <DialogTitle id="error-dialog-title">{t('errorDialogTitle')}</DialogTitle>
       <DialogContent>
         <DialogContentText
@@ -39,6 +53,7 @@ export function ErrorDialog({ error = null, removeError = () => {} }) {
 }
 
 ErrorDialog.propTypes = {
+  container: PropTypes.oneOfType([PropTypes.func, PropTypes.shape({ current: PropTypes.instanceOf(Element) })]),
   error: PropTypes.shape({
     id: PropTypes.string,
     message: PropTypes.string,
