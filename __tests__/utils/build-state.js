@@ -1,5 +1,6 @@
 import deepmerge from 'deepmerge';
 import { v4 as uuid } from 'uuid';
+import settings from '@src/config/settings';
 
 const defaultManifest = {
   id: 'default-manifest',
@@ -62,9 +63,10 @@ function buildWindowState({
   };
 }
 
-export function buildMiradorState({ windows = undefined, ...extraState }) {
+export function buildMiradorState({ windows = [], config = {}, ...extraState }) {
   const initialState = {
     companionWindows: [],
+    config: deepmerge(settings, config),
     manifests: {},
     windows: {},
     workspace: {},
