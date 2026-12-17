@@ -59,8 +59,10 @@ const LazyLoadedImage = ({
       if (failed && fallbackImage) {
         return {
           ...style,
-          height: box.height ?? box.maxHeight,
-          width: box.width ?? box.maxWidth,
+          height: box.height,
+          width: box.width,
+          maxWidth: box.maxWidth,
+          maxHeight: box.maxHeight,
           objectFit: 'contain',
         };
       }
@@ -75,8 +77,8 @@ const LazyLoadedImage = ({
     };
 
     if (!image) {
-      styleProps.height = maxHeight;
-      styleProps.width = maxWidth;
+      styleProps.maxHeight = maxHeight;
+      styleProps.maxWidth = maxWidth;
       return buildStyles(styleProps);
     }
 
@@ -87,33 +89,33 @@ const LazyLoadedImage = ({
 
         if (maxHeight && maxWidth) {
           if (maxWidth / maxHeight < aspectRatio) {
-            styleProps.height = Math.round(maxWidth / aspectRatio);
-            styleProps.width = maxWidth;
+            styleProps.maxHeight = Math.round(maxWidth / aspectRatio);
+            styleProps.maxWidth = maxWidth;
           } else {
-            styleProps.height = maxHeight;
-            styleProps.width = Math.round(maxHeight * aspectRatio);
+            styleProps.maxHeight = maxHeight;
+            styleProps.maxWidth = Math.round(maxHeight * aspectRatio);
           }
         } else if (maxHeight) {
-          styleProps.height = maxHeight;
+          styleProps.maxHeight = maxHeight;
           styleProps.maxWidth = Math.round(maxHeight * aspectRatio);
         } else if (maxWidth) {
-          styleProps.width = maxWidth;
+          styleProps.maxWidth = maxWidth;
           styleProps.maxHeight = Math.round(maxWidth / aspectRatio);
         }
       } else {
-        styleProps.width = thumbWidth;
-        styleProps.height = thumbHeight;
+        styleProps.maxWidth = thumbWidth;
+        styleProps.maxHeight = thumbHeight;
       }
     } else if (thumbHeight && !thumbWidth) {
-      styleProps.height = maxHeight;
+      styleProps.maxHeight = maxHeight;
     } else if (!thumbHeight && thumbWidth) {
-      styleProps.width = maxWidth;
+      styleProps.maxWidth = maxWidth;
     } else {
       // The thumbnail wasn't retrieved via an Image API service,
       // and its dimensions are not specified in the JSON-LD
       // (note that this may result in a blurry image)
-      styleProps.width = maxWidth;
-      styleProps.height = maxHeight;
+      styleProps.maxWidth = maxWidth;
+      styleProps.maxHeight = maxHeight;
     }
 
     return buildStyles(styleProps);

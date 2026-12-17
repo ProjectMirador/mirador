@@ -25,7 +25,7 @@ describe('GalleryView', () => {
   it('renders the thumbnail', () => {
     createWrapper({ config: { height: 55 } });
     expect(screen.getByRole('presentation')).toBeInTheDocument();
-    expect(screen.getByRole('presentation')).toHaveStyle('height: 55px');
+    expect(screen.getByRole('presentation')).toHaveStyle('max-height: 55px');
   });
   it('sets the selected canvas on click', async () => {
     const setCanvas = vi.fn();
