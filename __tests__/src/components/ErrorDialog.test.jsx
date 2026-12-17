@@ -1,19 +1,29 @@
 import { render, screen } from '@tests/utils/test-utils';
+import ErrorDialog from '@src/containers/ErrorDialog';
 import userEvent from '@testing-library/user-event';
-import { ErrorDialog } from '@src/components/ErrorDialog';
+import { buildMiradorState } from '@tests/utils/build-state';
 
 /**
  * Helper function to create a shallow wrapper around ErrorDialog
  */
-function createWrapper(props) {
-  return render(<ErrorDialog {...props} />);
+function createWrapper({ errorMessage = '' }) {
+  const preloadedState = buildMiradorState({
+    errors: {
+      items: ['testid123'],
+      testid123: { id: 'testid123', message: errorMessage },
+    },
+    windows: [
+      {
+        id: 'abc123',
+      },
+    ],
+  });
+  return render(<ErrorDialog windowId="abc123" />, { preloadedState });
 }
 
 describe('ErrorDialog', () => {
   it('renders properly', () => {
-    const error = { id: 'testid123', message: '' };
-
-    createWrapper({ error });
+    createWrapper({});
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('heading')).toHaveTextContent('An error occurred');
@@ -21,20 +31,19 @@ describe('ErrorDialog', () => {
 
   it('shows up error message correctly', () => {
     const errorMessage = 'error testMessage 123';
-    const error = { id: 'testid123', message: errorMessage };
-
-    createWrapper({ error });
+    createWrapper({ errorMessage });
     expect(screen.getByRole('dialog')).toHaveTextContent(errorMessage);
   });
 
   it('triggers the handleClick prop when clicking the ok button', async () => {
-    const error = { id: 'testid123', message: '' };
-    const mockHandleClick = vi.fn();
+    const errorMessage = 'error testMessage 123';
+    createWrapper({ errorMessage });
     const user = userEvent.setup();
 
-    createWrapper({ error, removeError: mockHandleClick });
+    expect(screen.getByRole('dialog')).toHaveTextContent(errorMessage);
 
     await user.click(screen.getByRole('button', { name: 'OK' }));
-    expect(mockHandleClick).toHaveBeenCalledTimes(1);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
