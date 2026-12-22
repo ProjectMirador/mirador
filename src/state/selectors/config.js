@@ -1,5 +1,6 @@
 import { createSelector } from 'reselect';
 import deepmerge from 'deepmerge';
+import omitBy from 'lodash/omitBy';
 import { miradorSlice, EMPTY_ARRAY, EMPTY_OBJECT } from './utils';
 import { getWorkspace } from './getters';
 
@@ -14,6 +15,13 @@ export function getConfig(state) {
 }
 
 /**
+ * Check for a list that holds functions. JSON would turn those into null.
+ * @param {*} value
+ * @returns {boolean}
+ */
+const hasFunctions = (value) => Array.isArray(value) && value.some((item) => typeof item === 'function');
+
+/**
  * Extract an exportable version of state using the configuration from the config.
  * @param {object} state
  * @returns {object} containing exportable state
@@ -21,7 +29,7 @@ export function getConfig(state) {
 export function getExportableState(state) {
   const exportConfig = getConfig(state).export;
 
-  return Object.entries(exportConfig).reduce((acc, [stem, value]) => {
+  const exportableState = Object.entries(exportConfig).reduce((acc, [stem, value]) => {
     if (value === true) {
       // eslint-disable-next-line no-param-reassign
       acc[stem] = state[stem];
@@ -37,6 +45,14 @@ export function getExportableState(state) {
     }
     return acc;
   }, {});
+
+  const { config } = exportableState;
+  if (!config?.requests) return exportableState;
+
+  return {
+    ...exportableState,
+    config: { ...config, requests: omitBy(config.requests, hasFunctions) },
+  };
 }
 
 /**

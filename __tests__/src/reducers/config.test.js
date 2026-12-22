@@ -1,5 +1,6 @@
 import { configReducer } from '@src/state/reducers/config';
 import ActionTypes from '@src/state/actions/action-types';
+import { getExportableState } from '@src/state/selectors';
 import configFixture from '../../fixtures/config/export.example.json';
 import settings from '@src/config/settings';
 
@@ -93,6 +94,32 @@ describe('config reducer', () => {
 
     expect(actual).toMatchObject({
       theme: { ...settings.theme, palette: { ...settings.theme.palette, mode: 'dark' } },
+    });
+  });
+  describe.each(['preprocessors', 'postprocessors'])('request %s in IMPORT_MIRADOR_STATE', (key) => {
+    /** */
+    const processor = () => {};
+    const config = { ...settings, requests: { ...settings.requests, [key]: [processor] } };
+
+    it('keeps the existing functions when importing an exported workspace', () => {
+      const state = JSON.parse(JSON.stringify(getExportableState({ config, manifests: {} })));
+      const actual = configReducer(config, { state, type: ActionTypes.IMPORT_MIRADOR_STATE });
+
+      expect(actual.requests).toEqual(config.requests);
+    });
+    it('ignores lists with entries that are not functions', () => {
+      const state = { config: { requests: { [key]: [null] } } };
+      const actual = configReducer(config, { state, type: ActionTypes.IMPORT_MIRADOR_STATE });
+
+      expect(actual.requests[key]).toEqual([processor]);
+    });
+    it('uses imported functions', () => {
+      /** */
+      const imported = () => {};
+      const state = { config: { requests: { [key]: [imported] } } };
+      const actual = configReducer(config, { state, type: ActionTypes.IMPORT_MIRADOR_STATE });
+
+      expect(actual.requests[key]).toEqual([imported]);
     });
   });
 });
