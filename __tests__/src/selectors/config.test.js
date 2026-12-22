@@ -35,6 +35,28 @@ describe('getExportableState', () => {
     const state = { config: { export: { f: { filter: ([k, v]) => v % 2 === 0 } } }, f };
     expect(getExportableState(state)).toEqual({ f: { b: 2, d: 4 } });
   });
+
+  it.each(['preprocessors', 'postprocessors'])('leaves out request %s that hold functions', (key) => {
+    const config = {
+      export: { config: true },
+      requests: { postprocessors: [], preprocessors: [], [key]: [() => {}] },
+    };
+    const other = key === 'preprocessors' ? 'postprocessors' : 'preprocessors';
+
+    expect(getExportableState({ config })).toEqual({
+      config: { export: { config: true }, requests: { [other]: [] } },
+    });
+    expect(config.requests[key]).toHaveLength(1);
+  });
+
+  it('exports a config with plain request values unchanged', () => {
+    const config = {
+      export: { config: true },
+      requests: { postprocessors: [], preprocessors: [], stuff: ['a', 1, { b: 2 }] },
+    };
+
+    expect(getExportableState({ config })).toEqual({ config });
+  });
 });
 
 describe('getLanguagesFromConfigWithCurrent', () => {
